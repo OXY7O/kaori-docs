@@ -403,6 +403,41 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+  staging-release-activation:
+    name: Staging Release Activation
+    needs:
+      [
+        promotion-source,
+        validation-profile,
+        full-admission,
+        container-admission,
+        browser-evidence,
+        admission-evidence,
+      ]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/kaori/staging' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: staging
+    permissions:
+      contents: read
+    outputs:
+      enabled: ${{ steps.activation.outputs.enabled }}
+    steps:
+      - name: Resolve protected staging activation on runner
+        id: activation
+        shell: bash
+        env:
+          KAORI_DOCS_AUTO_STAGING_ENABLED: ${{ vars.KAORI_DOCS_AUTO_STAGING_ENABLED }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "${KAORI_DOCS_AUTO_STAGING_ENABLED:-}" == true ]]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo 'Staging RC delivery disabled in protected Environment.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   staging-rc-publish:
     name: Publish Accepted Staging RC (Opt-in)
     needs:
@@ -413,11 +448,13 @@ jobs:
         container-admission,
         browser-evidence,
         admission-evidence,
+        staging-release-activation,
       ]
     if: >-
       ${{ github.event_name == 'push' &&
           github.ref == 'refs/heads/kaori/staging' &&
-          vars.KAORI_DOCS_AUTO_STAGING_ENABLED == 'true' &&
+          needs.staging-release-activation.outputs.enabled == 'true' &&
+          needs.validation-profile.result == 'success' &&
           needs.promotion-source.result == 'success' &&
           needs.full-admission.result == 'success' &&
           needs.container-admission.result == 'success' &&
@@ -435,6 +472,8 @@ jobs:
       actions: read
       issues: read
       id-token: write
+    outputs:
+      tag: ${{ steps.candidate.outputs.tag }}
     env:
       ACCEPTED_SHA: ${{ github.sha }}
       GH_TOKEN: ${{ github.token }}
@@ -522,9 +561,68 @@ jobs:
           RC_TAG: ${{ steps.candidate.outputs.tag }}
         run: |
           printf 'Staging RC: %s\nSource: %s\n' "$RC_TAG" "$ACCEPTED_SHA" >> "$GITHUB_STEP_SUMMARY"
-          printf 'Immutable signing path preserved. PUBLIC HOST DEPLOYMENT: NOT TRIGGERED. HUMAN UAT: PENDING.\n' >> "$GITHUB_STEP_SUMMARY"
+          printf 'Immutable signing path preserved. PUBLIC HOST DEPLOYMENT: separate admitted staging job; HUMAN UAT: PENDING.\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Logout of Docs registry
         if: always()
         shell: bash
         run: |
           if [[ -n "$REGISTRY_HOST" ]]; then docker logout "$REGISTRY_HOST" || true; fi
+
+  staging-rc-deploy:
+    name: Deploy Accepted Staging RC
+    needs: [staging-rc-publish]
+    if: >-
+      ${{ github.event_name == 'push' &&
+          github.ref == 'refs/heads/kaori/staging' &&
+          needs.staging-rc-publish.result == 'success' &&
+          needs.staging-rc-publish.outputs.tag != '' }}
+    runs-on: [self-hosted, linux, x64, kaori-ci]
+    environment:
+      name: staging
+      url: https://docs.kaori.cloud
+    timeout-minutes: 45
+    concurrency:
+      group: kaori-docs-release-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+    env:
+      ACCEPTED_SHA: ${{ github.sha }}
+      GH_TOKEN: ${{ github.token }}
+      RC_TAG: ${{ needs.staging-rc-publish.outputs.tag }}
+      APPROVAL_REF: https://github.com/OXY7O/kaori-docs/issues/177
+      KAORI_DOCS_STAGING_AUTO: '1'
+      KAORI_DOCS_STAGING_UAT: '1'
+      KAORI_DOCS_ATTACH_EXISTING_EDGE: '1'
+      REGISTRY_HOST: ${{ vars.KAORI_DOCS_DOCKER_REGISTRY_HOST }}
+      REGISTRY_IMAGE: ${{ vars.KAORI_DOCS_DOCKER_REGISTRY_IMAGE }}
+      REGISTRY_USER: ${{ secrets.KAORI_DOCS_DOCKER_REGISTRY_USERNAME }}
+      REGISTRY_PASSWORD: ${{ secrets.KAORI_DOCS_DOCKER_REGISTRY_PASSWORD }}
+      DOCS_HOST: ${{ vars.KAORI_DOCS_HOST }}
+      DOCS_SSH_PORT: ${{ vars.KAORI_DOCS_HOST_PORT }}
+      DOCS_SSH_USER: ${{ vars.KAORI_DOCS_HOST_USER }}
+      DOCS_DEPLOY_ROOT: ${{ vars.KAORI_DOCS_HOST_DEPLOY_ROOT }}
+      DOCS_PUBLIC_DOMAIN: ${{ vars.KAORI_DOCS_PUBLIC_DOMAIN }}
+      DOCS_SSH_KEY: ${{ secrets.KAORI_DOCS_HOST_SSH_PRIVATE_KEY }}
+      DOCS_SSH_PASSPHRASE: ${{ secrets.KAORI_DOCS_HOST_SSH_PASSPHRASE }}
+      DOCS_KNOWN_HOSTS: ${{ secrets.KAORI_DOCS_HOST_KNOWN_HOSTS }}
+    steps:
+      - name: Checkout exact admitted staging source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify standing rights, swap policy, candidate and exact admission
+        shell: bash
+        run: bash scripts/release/deploy-release.sh preflight
+      - name: Deploy exact signed RC via existing single-slot adapter
+        shell: bash
+        run: bash scripts/release/deploy-release.sh deploy
+      - name: Record human acceptance boundary
+        shell: bash
+        run: |
+          printf 'Staging RC: %s\nSource SHA: %s\n' "$RC_TAG" "$ACCEPTED_SHA" >> "$GITHUB_STEP_SUMMARY"
+          printf 'ONE PUBLIC DOCS SLOT: deployed; HUMAN UAT: PENDING\n' >> "$GITHUB_STEP_SUMMARY"
