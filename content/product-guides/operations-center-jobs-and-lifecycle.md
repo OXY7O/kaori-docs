@@ -20,7 +20,7 @@ The Application source declares four workspace capabilities:
 - **Data Lifecycle:** Retention Policies, Archive History and Archive Storage; navigation requires `platform_operations.view_data_lifecycle`.
 - **Kubernetes Admin:** Protected Secret Reveal administration; navigation requires `kubernetes_secrets.manage_reveal`.
 
-Overview navigation can be admitted by any of `jobs.view`, `platform_operations.view_data_lifecycle` or `kubernetes_secrets.manage_reveal`. These are *navigation* permissions; actual route/asset/action authorization must be verified independently. A hidden card does not imply a domain or its data is absent.
+Overview navigation can be admitted by any of `jobs.view`, `platform_operations.view_data_lifecycle` or `kubernetes_secrets.manage_reveal`. These are _navigation_ permissions; actual route/asset/action authorization must be verified independently. A hidden card does not imply a domain or its data is absent.
 
 ## Task: inspect Operations Center Overview
 
@@ -60,7 +60,7 @@ The legacy Settings Data Lifecycle route is redirect-only. The active retention 
 2. Inspect the **Overview** and **Secret Reveal** policy tabs.
 3. Check the global protection gate, eligible Kubernetes cluster, cluster credential readiness and namespace policy coverage.
 4. Treat missing cluster credentials, disabled global gate or failed namespace retrieval as **Blocked**, not as empty or Ready.
-5. Send an actual one-time Secret Reveal request through the owning protected Kubernetes workflow and its independent approval/audit gates.
+5. For an independently authorized reveal, use the owning protected Kubernetes workflow and its approval/audit gates. Do not request a reveal merely to inspect policy readiness.
 
 **Expected result:** a review of setup and policy readiness, never a Secret value. Operations Center does not own Kubernetes Secret content or grant a viewer the ability to reveal it. Do not enable permissive policies or bypass approvals to make the status appear healthy.
 
