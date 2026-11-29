@@ -2,6 +2,69 @@
 
 This is the Docs-specific implementation of [KAORI Engineering Delivery](https://github.com/OXY7O/KAORI/blob/main/docs/engineering/KAORI_DELIVERY_WORKFLOW.md) and the [KAORI Website CI/CD contract](https://github.com/OXY7O/kaori-website/blob/main/docs/CI_CD.md). It does not alter Application or Website workflows.
 
+## Delivery notifications — #175
+
+The shared **GitHub Actions** Telegram topic is a best-effort operator surface,
+not admission, release, deployment or Human Acceptance authority. Reuse the
+existing KAORI bot and the live-verified [Website #329](https://github.com/OXY7O/kaori-website/issues/329)
+contract. The canonical Delivery Notifications observer runs on protected
+`main` using a hosted runner, read-only metadata access and pinned checkout.
+It does not run PR-controlled code or download PR artifacts. It cannot publish
+or deploy Docs.
+
+| Configuration                     | Scope                       |
+| --------------------------------- | --------------------------- |
+| TELEGRAM_BOT_TOKEN                | Organization Actions secret |
+| TELEGRAM_CHAT_ID                  | Organization Actions secret |
+| TELEGRAM_GITHUB_ACTIONS_TOPIC_ID  | Organization Actions secret |
+| TELEGRAM_NOTIFICATIONS_ENABLED    | Actions variable            |
+
+Use the selected-repository organization configuration; a repository enable
+variable may override the organization default. Missing/disabled configuration
+skips safely. Do not print actual credentials or destination IDs.
+
+| Governed boundary                          | Notification outcome                         |
+| ------------------------------------------ | -------------------------------------------- |
+| Current Ready Developer Check / promotion  | Actionable failure only                      |
+| Staging Full Admission                     | Admission PASS/failure; no deployment        |
+| Opt-in or approved RC publication          | RC published/failure; no deployment         |
+| Approved RC deployment                    | UAT required at event time, or failure       |
+| Main Full Admission                        | Source admission/failure, not a stable tag   |
+| Explicit stable publication                | Stable record published/failure              |
+| Separate accepted stable deployment        | Deployment outcome, not inferred acceptance |
+
+Docs admission includes Promotion Policy, Resolve Admission Evidence, Full
+Admission, Container Admission, Browser Quality Evidence and Admission
+Evidence. The existing exact-SHA evidence reuse and native release controls
+remain unchanged. The observer recognizes canonical request-branch triggers
+`kaori/rc-request` and `kaori/uat-request` only when their run SHA matches
+current staging; it distinguishes them from ordinary staging admission.
+Stable publication is a separately authorized main Full Admission dispatch.
+Stable deployment is a separate accepted workflow result. If a unique matching
+release record and digest cannot be resolved, report incomplete evidence
+rather than inventing an identity.
+
+The observer uses completed run metadata (including canonical run-name
+suffixes), current governed heads and exact run attempts. Draft, routine
+PR-success, cancelled and superseded events are silent. Messages identify
+the run's update timestamp (UTC), not current UAT state; retrospective UAT
+readiness requires checking current acceptance. Receipt artifacts retain
+only the source run/attempt for 30 days. One unnotified event per invocation
+is selected within a two-hour lookback. Deduplication is best effort, not
+exactly-once: delayed scheduling, backlog, outage or failed receipt upload
+can cause missed or repeated delivery. Telegram failure never changes
+admission or release outcomes.
+
+After source promotion, use the GitHub Actions UI on `main`: first run
+Delivery Notifications with `transport_test=true` for connectivity only;
+then leave it false to observe actual delivery. Verify the intended topic
+and exact source run/attempt receipt. Schedule is every five minutes subject
+to GitHub scheduling delays. Observe natural failures during normal
+operation; do not deliberately fail governed pipelines or publish a release
+for notification testing. Existing Developer Check and fresh Full Admission
+execute the notification contracts; verified reuse remains bound to the
+existing source-tree and validation-authority policy.
+
 ## Runner eligibility (hosted admission candidate #80; verify actual runs)
 
 | Workflow                                             | Runner selector                | Authority                           |
