@@ -95,7 +95,7 @@ PR, arbitrary Release, or RC publication authorizes stable production.
 | Full Admission: promotion policy and evidence lookup | `ubuntu-24.04` (GitHub-hosted) | Source validation / evidence reuse  |
 | Full Admission: static, container, and browser       | `ubuntu-24.04` (GitHub-hosted) | Exact source SHA and executed gates |
 | Full Admission: admission evidence                   | `ubuntu-24.04` (GitHub-hosted) | Immutable acceptance evidence       |
-| Production Release: stable delivery                   | `platform-ci` (self-hosted)    | Privileged, separately authorized   |
+| Production Release: stable delivery                  | `platform-ci` (self-hosted)    | Privileged, separately authorized   |
 | Release Candidate                                    | `platform-ci` (self-hosted)    | Separate approved release workflow  |
 | Release Deployment                                   | `kaori-ci` (self-hosted)       | Approved release / SSH trust        |
 
