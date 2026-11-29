@@ -1,5 +1,9 @@
+import json
 import os
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 from scripts import ci_delivery_notify as n
 
@@ -152,6 +156,84 @@ class DeliveryTests(unittest.TestCase):
         configured = base | {"TELEGRAM_NOTIFICATIONS_ENABLED": "true", "TELEGRAM_BOT_TOKEN": "123:fixture", "TELEGRAM_CHAT_ID": "-1001", "TELEGRAM_GITHUB_ACTIONS_TOPIC_ID": "42", "GH_TOKEN": "fixture"}
         with patch.dict(os.environ, configured, clear=True), patch.object(n, "observe", side_effect=RuntimeError("sensitive fixture")):
             self.assertEqual(n.main(), 1)
+
+
+class AutomaticStagingPreflightTests(unittest.TestCase):
+    def test_standing_swap_checks_before_host_mutation(self):
+        sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        tag = "v0.3.0-rc.99"
+        digest = "sha256:" + "b" * 64
+        image = "docker.io/fixture/kaori-docs"
+        api = "https://api.github.com/repos/OXY7O/kaori-docs"
+        stamp = "2026-11-29T00:00:00Z"
+        comment = {"user": {"login": "lethisa"}, "created_at": stamp, "updated_at": stamp}
+        gates = list(n.MANDATORY) + ["Staging Release Activation", "Publish Accepted Staging RC (Opt-in)"]
+        jobs = {"total_count": len(gates), "jobs": [{"name": g, "conclusion": "success"} for g in gates]}
+        fixtures = {
+            "/git/ref/heads/kaori/staging": {"object": {"sha": sha}},
+            "/releases/tags/" + tag: {"prerelease": True, "draft": False, "target_commitish": sha, "body": f"Staging source SHA: {sha}\nImmutable digest: {digest}\nDeployment authority: {image}@{digest}\nTrivy security and signed SBOM/provenance: PASS"},
+            "/git/ref/tags/" + tag: {"object": {"type": "commit", "sha": sha}},
+            "/issues/177": {"comments": 1},
+            "/issues/177/comments?per_page=100": [comment | {"body": "KAORI_DOCS_STAGING_UAT_GO:STANDING"}],
+            "/issues/74": {"state": "closed", "state_reason": "completed", "closed_at": stamp, "comments": 1},
+            "/issues/74/comments?per_page=100": [comment | {"body": "KAORI_DOCS_PUBLICATION_GO:STANDING"}],
+            "/actions/runs/123": {"path": ".github/workflows/quality.yml", "event": "push", "head_branch": "kaori/staging", "head_repository": {"full_name": n.REPO}, "head_sha": sha, "run_attempt": 1},
+            "/actions/runs/123/attempts/1/jobs?per_page=100": jobs,
+        }
+        env = os.environ | {
+            "GITHUB_REPOSITORY": n.REPO, "GITHUB_EVENT_NAME": "push",
+            "GITHUB_REF": "refs/heads/kaori/staging", "GITHUB_SHA": sha,
+            "GITHUB_WORKFLOW_REF": n.REPO + "/.github/workflows/quality.yml@refs/heads/kaori/staging",
+            "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1",
+            "ACCEPTED_SHA": sha, "RC_TAG": tag, "GH_TOKEN": "fixture",
+            "KAORI_DOCS_AUTO_POLICY": "0", "KAORI_DOCS_STAGING_AUTO": "1",
+            "KAORI_DOCS_STAGING_UAT": "1", "KAORI_DOCS_STABLE_POLICY": "0",
+            "KAORI_DOCS_STABLE_MANUAL": "0", "KAORI_DOCS_ATTACH_EXISTING_EDGE": "1",
+            "APPROVAL_REF": "https://github.com/OXY7O/kaori-docs/issues/177",
+            "DOCS_PUBLIC_DOMAIN": "docs.kaori.cloud", "REGISTRY_HOST": "docker.io",
+            "REGISTRY_IMAGE": image, "REGISTRY_USER": "fixture", "REGISTRY_PASSWORD": "fixture",
+            "DOCS_HOST": "fixture.invalid", "DOCS_SSH_USER": "fixture", "DOCS_SSH_PORT": "22",
+            "DOCS_DEPLOY_ROOT": "/opt/kaori-docs", "DOCS_SSH_KEY": "fixture", "DOCS_KNOWN_HOSTS": "fixture",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = Path(tmp) / "curl"
+            fake.write_text(
+                "#!/usr/bin/env python3\nimport json, os, sys\n"
+                "url = sys.argv[-1]\n"
+                "fixtures = json.loads(os.environ['DOCS_FIXTURE_API'])\n"
+                "if url not in fixtures: sys.exit(22)\n"
+                "print(json.dumps(fixtures[url]))\n",
+                encoding="utf-8",
+            )
+            fake.chmod(0o700)
+
+            def invoke(changes=None, overrides=None):
+                responses = fixtures | (changes or {})
+                return subprocess.run(
+                    ["bash", "scripts/release/deploy-release.sh", "preflight"],
+                    env=env | (overrides or {}) | {
+                        "PATH": tmp + os.pathsep + env["PATH"],
+                        "DOCS_FIXTURE_API": json.dumps({api + k: v for k, v in responses.items()}),
+                    },
+                    capture_output=True, text=True, timeout=30,
+                )
+
+            passed = invoke()
+            self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
+            self.assertIn("no host mutation performed", passed.stdout)
+            for changes, overrides, expected in [
+                ({}, {"GITHUB_REF": "refs/heads/main"}, "canonical exact protected staging"),
+                ({}, {"KAORI_DOCS_STABLE_POLICY": "1"}, "cannot authorize stable"),
+                ({"/git/ref/heads/kaori/staging": {"object": {"sha": "f" * 40}}}, {}, "staging changed"),
+                ({"/issues/177/comments?per_page=100": [comment | {"body": "not approved"}]}, {}, "standing UAT swap authority missing"),
+                ({"/issues/74": {"state": "open"}}, {}, "standing publication rights not accepted"),
+                ({"/git/ref/tags/" + tag: {"object": {"type": "commit", "sha": "f" * 40}}}, {}, "Git tag does not match"),
+                ({"/actions/runs/123/attempts/1/jobs?per_page=100": {"total_count": len(gates), "jobs": jobs["jobs"][:-1] + [{"name": gates[-1], "conclusion": "failure"}]}}, {}, "all exact-attempt admission and publication gates"),
+            ]:
+                with self.subTest(expected=expected):
+                    result = invoke(changes, overrides)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(expected, result.stderr)
 
 
 if __name__ == "__main__":
