@@ -94,7 +94,7 @@ rights, wrong SHA/workflow identity, incomplete admission and stale tag
 selection all fail closed. The code checks rights before work, before
 registry push and again before GitHub tag/release creation. **No standing
 authorization exists merely because the code path or feature flag exists.**
-Current Docs #74 remains open. Explicit #13 per-SHA/tag approvals remain
+Docs #74 is closed with scoped standing publication permission. Explicit #13 per-SHA/tag approvals remain
 required for manual and `rc-request` publication.
 
 The opt-in selector reuses a single already-published, exact-source RC
@@ -106,10 +106,10 @@ both accept the same immutable Cosign identity from the trusted staging
 `quality.yml` publisher, in addition to the two manual/request publisher
 identities. Both require the selected exact identity on the RC image
 signature and its SPDX/SLSA attestations; stable retains its independent
-Human Acceptance, unchanged RC digest and main-only gates. This is **not**
-a new automatic deployment trigger: the separate digest-bound #14 public
-swap approval, same-slot host gates, Human UAT and rollback policy remain
-mandatory. See [Docs Delivery](DELIVERY.md) and
+Human Acceptance, unchanged RC digest and main-only gates. Publication alone is **not** deployment authority. Issue #177 adds the
+separate admitted staging deployer with standing Docs-only swap authority;
+manual recovery retains the digest-bound #14 public swap approval.
+Same-slot host gates, Human UAT and rollback policy remain mandatory. See [Docs Delivery](DELIVERY.md) and
 [Release Deployment](RELEASE_DEPLOYMENT.md).
 
 ## Registry digest authority and incomplete RC quarantine — issue #30
