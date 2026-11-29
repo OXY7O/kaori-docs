@@ -47,8 +47,7 @@ elif [[ "$stable_policy" == 1 ]]; then
     [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/main ]] ||
       fail 'one-time stable UAT must be manually dispatched against main'
   else
-    [[ "$GITHUB_EVENT_NAME" == workflow_run && "$GITHUB_REF" == refs/heads/main ]] ||
-      fail 'stable auto deployment requires canonical completed default-branch publication'
+    fail 'automatic stable handoff retired; use explicit Production Release or approved recovery'
   fi
   [[ "${KAORI_DOCS_ATTACH_EXISTING_EDGE:-0}" == 1 ]] ||
     fail 'stable production must reconcile the already registered Docs-only public edge'
@@ -194,16 +193,22 @@ if [[ "$stable_policy" == 1 ]]; then
   publisher="$(curl -fsS "${headers[@]}" "$api/actions/runs/$KAORI_DOCS_STABLE_RUN_ID")" ||
     fail 'exact stable publisher run missing'
   jq -e --arg main "$KAORI_DOCS_MAIN_SHA" '
-    ((.name // "") | startswith("Full Admission")) and
-    .path == ".github/workflows/quality.yml" and
+    ((.path == ".github/workflows/quality.yml" and ((.name // "") | startswith("Full Admission"))) or
+     (.path == ".github/workflows/release-production.yml" and ((.name // "") | startswith("Production Release")))) and
     .event == "workflow_dispatch" and
     .head_branch == "main" and .head_sha == $main and
     .status == "completed" and .conclusion == "success" and
     .head_repository.full_name == "OXY7O/kaori-docs"
   ' <<< "$publisher" >/dev/null || fail 'accepted stable publisher run was not successful on main'
-  jobs="$(curl -fsS "${headers[@]}" "$api/actions/runs/$KAORI_DOCS_STABLE_RUN_ID/jobs?per_page=100")" ||
+  publisher_attempt="$(jq -r '.run_attempt' <<< "$publisher")"
+  [[ "$publisher_attempt" =~ ^[1-9][0-9]*$ ]] || fail 'invalid stable publisher attempt'
+  jobs="$(curl -fsS "${headers[@]}" "$api/actions/runs/$KAORI_DOCS_STABLE_RUN_ID/attempts/$publisher_attempt/jobs?per_page=100")" ||
     fail 'stable publisher job evidence missing'
-  jq -e '[.jobs[] | select(.name == "Publish Accepted Stable Release" and .conclusion == "success")] | length == 1' <<< "$jobs" >/dev/null ||
+  publisher_job="Publish Accepted Stable Release"
+  if [[ "$(jq -r '.path' <<< "$publisher")" == .github/workflows/release-production.yml ]]; then
+    publisher_job="Release Accepted Artifact to Production"
+  fi
+  jq -e --arg name "$publisher_job" '.total_count <= 100 and ([.jobs[] | select(.name == $name and .conclusion == "success")] | length == 1)' <<< "$jobs" >/dev/null ||
     fail 'stable publication job was not successful'
   human_user="$(jq -r '.user.login // ""' <<< "$human_approval")"
   [[ "$human_user" =~ ^[A-Za-z0-9-]+$ ]] || fail 'invalid stable acceptance author'
