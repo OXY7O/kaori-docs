@@ -120,7 +120,10 @@ test('opt-in staging publisher and separate deployer are admitted and rights-gat
   const deployer = job(quality, 'staging-rc-deploy');
   assert.match(activation, /KAORI_DOCS_AUTO_STAGING_ENABLED/);
   assert.match(activation, /environment:\n      name: staging/);
-  assert.match(publisher, /needs\.staging-release-activation\.outputs\.enabled == 'true'/);
+  assert.match(
+    publisher,
+    /needs\.staging-release-activation\.outputs\.enabled == 'true'/,
+  );
   assert.match(deployer, /needs\.staging-rc-publish\.result == 'success'/);
   assert.match(deployer, /needs\.staging-rc-publish\.outputs\.tag != ''/);
   assert.match(deployer, /environment:\n      name: staging/);
