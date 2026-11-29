@@ -39,7 +39,7 @@ fi
 verify_recurring_publication_rights() {
   local authority issue comments closed_at count
   authority="$api/issues/74"
-  issue="$(curl --fail-with-body -fsS "${headers[@]}" "$authority")" ||
+  issue="$(curl --fail-with-body -sS "${headers[@]}" "$authority")" ||
     fail 'Docs #74 standing rights issue unavailable'
   jq -e '.state == "closed" and .state_reason == "completed" and
     (.closed_at | type == "string")' <<< "$issue" >/dev/null ||
@@ -48,7 +48,7 @@ verify_recurring_publication_rights() {
   count="$(jq -r '.comments // -1' <<< "$issue")"
   [[ "$count" =~ ^[0-9]+$ && "$count" -le 100 ]] ||
     fail 'Docs rights comment pagination incomplete'
-  comments="$(curl --fail-with-body -fsS "${headers[@]}" "$authority/comments?per_page=100")" ||
+  comments="$(curl --fail-with-body -sS "${headers[@]}" "$authority/comments?per_page=100")" ||
     fail 'Docs standing rights evidence unavailable'
   jq -e --arg cutoff "$closed_at" --argjson expected "$count" '
     type == "array" and length == $expected and

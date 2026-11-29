@@ -128,6 +128,7 @@ def classify(path, run, jobs, *, pull=None, release=None):
         stage = "Staging Admission" if branch == "kaori/staging" else "Post-promotion Admission"
         stable_job = jobs.get("Publish Accepted Stable Release")
         rc_job = jobs.get("Publish Accepted Staging RC (Opt-in)")
+        deploy_job = jobs.get("Deploy Accepted Staging RC")
         if event == "workflow_dispatch" and branch == "main" and stable_job not in {None, "skipped"}:
             if failed or stable_job != "success":
                 return ("STABLE_PUBLICATION_FAILED", "Stable Publication", "Do not declare stable publication", "Inspect release approval and publication evidence.")
@@ -137,8 +138,16 @@ def classify(path, run, jobs, *, pull=None, release=None):
         if any(jobs.get(name) != "success" for name in MANDATORY):
             return ("DELIVERY_FAILED", stage, "Do not test or promote yet", "Investigate the failed or incomplete admission gate.")
         if branch == "kaori/staging" and rc_job not in {None, "skipped"}:
-            if failed or rc_job != "success":
+            if rc_job != "success":
                 return ("RC_PUBLICATION_FAILED", "RC Publication", "Admission passed; candidate publication blocked", "Inspect the publication gate.")
+            if deploy_job not in {None, "skipped"}:
+                if deploy_job != "success" or failed:
+                    return ("RC_DEPLOYMENT_FAILED", "Staging Delivery", "Signed RC published; deployment blocked", "Inspect deployment and rollback evidence.")
+                if release:
+                    return ("UAT_REQUIRED", "Staging Delivery", "UAT was required at deployment; check current acceptance", "Review current deployment receipt and Human UAT status.")
+                return ("DELIVERY_INCOMPLETE", "Staging Delivery", "Deployment identity unresolved", "Inspect the exact signed release and host receipt.")
+            if failed or jobs.get("Staging Release Activation") == "success":
+                return ("DELIVERY_INCOMPLETE", "Staging Delivery", "Candidate published; deployment evidence incomplete", "Inspect the staging deployment job.")
             if release:
                 return ("RC_PUBLISHED", "RC Publication", "Published only; no deployment or Human UAT implied", "Use the separate approved deployment workflow.")
             return ("DELIVERY_INCOMPLETE", "RC Publication", "Candidate identity unresolved", "Inspect the signed release record.")

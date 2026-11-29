@@ -39,6 +39,11 @@ Evidence. The existing exact-SHA evidence reuse and native release controls
 remain unchanged. The observer recognizes canonical request-branch triggers
 `kaori/rc-request` and `kaori/uat-request` only when their run SHA matches
 current staging; it distinguishes them from ordinary staging admission.
+With #177, the composite staging admission/publisher/deployer emits one
+consolidated delivery event. Publication alone is not deployment; UAT Required
+requires actual successful deployment and exact signed candidate identity.
+If automatic publication succeeds but deployment fails or is incomplete,
+report the blocked boundary instead of a successful UAT notification.
 Stable publication is a separately authorized main Full Admission dispatch.
 Stable deployment is a separate accepted workflow result. If a unique matching
 release record and digest cannot be resolved, report incomplete evidence
@@ -64,6 +69,20 @@ operation; do not deliberately fail governed pipelines or publish a release
 for notification testing. Existing Developer Check and fresh Full Admission
 execute the notification contracts; verified reuse remains bound to the
 existing source-tree and validation-authority policy.
+
+## Protected automatic staging delivery — #177
+
+When the existing `KAORI_DOCS_AUTO_STAGING_ENABLED` variable is true in
+the staging Environment, exact protected staging Full Admission can select
+a signed RC and deploy that same digest to the already approved one-slot
+Docs runtime. Activation is resolved on the Environment-bound runner;
+the secure default is disabled. All six admission jobs must pass before
+publication. The deployer independently revalidates the current run attempt,
+publication job, exact source and tag, immutable signature/attestations,
+#74 publication rights, #177 standing swap authority and current healthy
+rollback baseline. Missing or revoked authority blocks before host mutation.
+The old manual RC/approved request branches remain supported. No main push,
+PR, arbitrary Release, or RC publication authorizes stable production.
 
 ## Runner eligibility (hosted admission candidate #80; verify actual runs)
 
