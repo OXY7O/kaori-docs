@@ -120,15 +120,21 @@ feature-flagged protected staging `quality.yml` publisher (issue #102).
 The same existing `deploy-release.sh` verifies the **exact expected
 Cosign workflow certificate identity and SPDX/SLSA attestations** at the
 immutable OCI digest. Adding the quality-workflow signer identity does
-not authorize an RC deployment: a unique issue #14 source/tag/digest
-public-swap approval is still required, followed by existing host/edge
-and rollback checks.
+not alone authorize an RC deployment: manual requests still require unique
+issue #14 source/tag/digest public-swap approval; canonical automated staging
+requires the separate #177 standing policy and exact current admission.
+Both retain existing host/edge and rollback checks.
 
-Issue #102 **does not enable auto host deployment**. `kaori/uat-request`
-or governed manual release deployment remains the only RC replacement
-signal. Never infer a new source/tag/digest swap permission from a
-successful RC publication or the `KAORI_DOCS_AUTO_STAGING_ENABLED` flag.
-Public single-slot UAT and eventual production approval remain separate.
+Issue #177 adds a protected staging-only automatic deployer after all six
+admission jobs and the exact signed RC publication job succeed. The staging
+Environment flag `KAORI_DOCS_AUTO_STAGING_ENABLED=true` is necessary but
+not sufficient: #74 standing rights and a unique, unedited owner comment in
+#177 containing `KAORI_DOCS_STAGING_UAT_GO:STANDING` are checked before
+mutation; `KAORI_DOCS_STAGING_UAT_REVOKED:STANDING` by owner/reviewer blocks.
+The current committed digest must be healthy and locally recoverable before
+any replacement. Existing `kaori/uat-request` and manual recovery retain
+per-digest approval. Public single-slot UAT and production approval remain
+separate.
 
 ## Single previous-release rollback
 
