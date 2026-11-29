@@ -59,6 +59,19 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(n.classify("quality.yml", run(conclusion="failure"), published | {"Deploy Accepted Staging RC": "failure"}, release=IDENTITY)[0], "RC_DEPLOYMENT_FAILED")
         self.assertEqual(n.classify("quality.yml", run(), DISABLED | {"Staging Release Activation": "success", "Deploy Accepted Staging RC": "skipped"})[0], "ADMISSION_PASSED")
 
+    def test_explicit_production_notification_requires_reconciled_release(self):
+        candidate = run("release-production.yml", event="workflow_dispatch", head_branch="main", display_title="Production Release · v0.3.0 · main@" + "a" * 40)
+        jobs = {"Validate Explicit Release Request": "success", "Release Accepted Artifact to Production": "success"}
+        self.assertEqual(n.classify("release-production.yml", candidate, jobs, release=STABLE_IDENTITY)[0], "STABLE_RELEASE_COMPLETE")
+        self.assertEqual(n.classify("release-production.yml", candidate, jobs)[0], "DELIVERY_INCOMPLETE")
+        self.assertEqual(n.classify("release-production.yml", candidate | {"conclusion": "failure"}, jobs | {"Release Accepted Artifact to Production": "failure"})[0], "STABLE_RELEASE_FAILED")
+        self.assertIsNone(n.classify("release-production.yml", candidate | {"event": "push"}, jobs))
+        record = {"tag_name": STABLE_IDENTITY[0], "draft": False, "prerelease": False, "target_commitish": candidate["head_sha"], "body": "Stable main source SHA: " + candidate["head_sha"] + "\nImmutable digest: " + STABLE_IDENTITY[1] + "\nStable publication workflow run: 123\nProduction target reconciliation and shared-edge verification: PASS"}
+        with patch.object(n, "github", return_value=record):
+            self.assertEqual(n.release_identity(candidate, "release-production.yml", jobs), STABLE_IDENTITY)
+        with patch.object(n, "github", return_value=record | {"body": record["body"].replace("verification: PASS", "verification: FAIL")}):
+            self.assertIsNone(n.release_identity(candidate, "release-production.yml", jobs))
+
     def test_actual_github_run_names_keep_canonical_path_authority(self):
         staging = run(name="Full Admission · kaori/staging · " + "a" * 40)
         main = run(head_branch="main", name="Full Admission · main · " + "a" * 40)
