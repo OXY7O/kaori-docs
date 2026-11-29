@@ -113,20 +113,25 @@ digest="$(grep -oE 'Immutable digest: sha256:[a-f0-9]{64}' <<<"$body" | head -n1
 image_ref="$REGISTRY_IMAGE@$digest"
 [[ "$body" == *"Deployment authority: $image_ref"* ]] || fail 'RC registry identity does not match Docs configuration'
 [[ "$body" == *'Trivy security and signed SBOM/provenance: PASS'* ]] || fail 'RC publication security evidence missing'
-if [[ "$auto_stage" == 1 ]]; then
+verify_standing_uat_policy() {
   # Explicit owner policy is distinct from recurring publication rights.
+  local policy count comments
   policy="$(curl -fsS "${headers[@]}" "$api/issues/177")" || fail 'Docs #177 standing UAT policy inaccessible'
   count="$(jq -r '.comments // -1' <<< "$policy")"
   [[ "$count" =~ ^[0-9]+$ && "$count" -le 100 ]] || fail 'standing UAT policy pagination incomplete'
   comments="$(curl -fsS "${headers[@]}" "$api/issues/177/comments?per_page=100")" || fail 'standing UAT policy comments inaccessible'
   jq -e --argjson count "$count" '
     type == "array" and length == $count and
-    ([.[] | select(.user.login == "lethisa" and .created_at == .updated_at and
+    ([.[] | select(.user.login == "lethisa" and (.created_at | type == "string") and .created_at == .updated_at and
       (.body // "" | split("\n") | index("KAORI_DOCS_STAGING_UAT_GO:STANDING") != null))] | length == 1) and
     ([.[] | select((.user.login == "lethisa" or .user.login == "donibawono") and
       (.body // "" | split("\n") | index("KAORI_DOCS_STAGING_UAT_REVOKED:STANDING") != null))] | length == 0)
   ' <<< "$comments" >/dev/null || fail 'Docs #177 standing UAT swap authority missing, edited or revoked'
+}
+if [[ "$auto_stage" == 1 ]]; then
+  verify_standing_uat_policy
   bash scripts/release/publish-candidate.sh rights
+  [[ "$(jq -r '.draft' <<< "$release")" == false ]] || fail 'automatic RC release is a draft'
   tag_ref="$(curl -fsS "${headers[@]}" "$api/git/ref/tags/$RC_TAG")"
   jq -e --arg sha "$ACCEPTED_SHA" '.object.type == "commit" and .object.sha == $sha' <<< "$tag_ref" >/dev/null ||
     fail 'automatic RC Git tag does not match admitted staging'
@@ -279,6 +284,7 @@ echo 'PASS: immutable signed image, SPDX SBOM and SLSA provenance attestations v
 cleanup_trust
 trap - EXIT
 if [[ "$auto_stage" == 1 ]]; then
+  verify_standing_uat_policy
   bash scripts/release/publish-candidate.sh rights
   [[ "$(curl -fsS "${headers[@]}" "$api/git/ref/heads/kaori/staging" | jq -r '.object.sha')" == "$ACCEPTED_SHA" ]] ||
     fail 'staging advanced before host mutation'
