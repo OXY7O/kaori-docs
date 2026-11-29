@@ -6,6 +6,15 @@
 
 **Potential Application candidate:** [KAORI `v0.3.0-rc.3`](https://github.com/OXY7O/KAORI/releases/tag/v0.3.0-rc.3), source `197a7f7e598c111592a8ae36388865cd3aacf541`, image digest `sha256:74d2bda52d9ba74c6a9a028c302a6459345031433a7f41391a39898bd9267e13`. This published prerelease explicitly states **UAT pending**. The candidate identity is useful for validating source applicability, but is **not approval** for provider/permission/deployment claims or Docs publication.
 
+## 2026-11-30 iterative manual review checkpoint
+
+The maintainer requests a browser-reviewable full-manual Docs RC, followed by iterative updates as the Application evolves. This is review-channel intent, not blanket article or stable approval.
+
+- Current published Application candidate: [v0.3.0-rc.16](https://github.com/OXY7O/KAORI/releases/tag/v0.3.0-rc.16), source `b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6`, image digest `sha256:797e12560251021dc144716599dba06a94dfcfe1f335558bd8fe52ca37d44054`. Its release notes explicitly retain UAT pending; older RC.3 source-qualified articles must be reviewed for drift, not relabeled automatically.
+- Current admitted Docs staging: `5f8fd2653ff013f05de88ce11037867eadcccf38`, deployed as Docs RC.13 and accepted under #177. This acceptance covers the existing site, not the unpublished manual articles.
+- Standing publication and swap rights #74/#177 now support automatic signed staging RC delivery after protected admission. They do not override per-article rights or candidate applicability. #131/#142 must reconcile their earlier manual-only delivery description with this accepted automation before route activation.
+- Stable mapping remains empty. The first reviewable manual must expose only explicitly eligible chapters; subsequent updates follow the same issue/review/RC flow. Keep all unapproved drafts excluded.
+
 ## Rules for admission
 
 Every tracked or candidate article starts **HOLD**, regardless of its author, the GitHub PR outcome or its `draft` frontmatter. A candidate article requires all of these **separate** approvals before it may appear in the public signed Docs RC:
@@ -88,6 +97,14 @@ At the pinned Docs staging source there are **19** authored `content/**/*.md` fi
 
 These pending PRs have independent editorial/CI work. A draft's merge into staging would add it to the inventory, **not** approve public website publication or change `PUBLISHED_VERSIONS.json`.
 
+Additional in-flight chapters verified in the current PR inventory:
+
+- [Docs #155](https://github.com/OXY7O/kaori-docs/issues/155) / [PR #156](https://github.com/OXY7O/kaori-docs/pull/156): `content/product-guides/reports-workspace-and-generation.md`. **HOLD** — validate scope, catalog formats, worker, storage and schedule permissions against the selected App candidate.
+- [Docs #159](https://github.com/OXY7O/kaori-docs/issues/159) / [PR #160](https://github.com/OXY7O/kaori-docs/pull/160): `content/product-guides/intelligence-evidence-and-automation-control.md`. **HOLD** — validate current rule, alert, exception and automation governance boundaries.
+- [Docs #161](https://github.com/OXY7O/kaori-docs/issues/161) / [PR #162](https://github.com/OXY7O/kaori-docs/pull/162): `content/product-guides/operations-center-jobs-and-lifecycle.md`. **HOLD** — validate source and role-scoped jobs, archive integrity and protected reveal policy; formatting admission requires correction.
+
+These six in-flight chapters plus the 19 historical tracked chapters form a 25-article review inventory, not a complete or approved manual.
+
 ## Candidate handoff fields for actual accepted articles
 
 Use the existing approval/issue evidence rather than creating a parallel release registry. For every future allowlisted entry, record and independently confirm: **Docs file path; owning issue and PR; reviewed Docs source SHA; author; independent reviewer; rights and third-party asset clearance; sanitized screenshot/diagram reference; App RC tag/SHA/digest; permission persona and required provider/instance; positive/negative UAT receipt; scope/maturity and known limitations; explicit #74/#131 publication approval; accepted Docs source/tag/digest; rollback and Human Acceptance**.
@@ -96,6 +113,6 @@ The implementation owner #142 must **fail closed** on any missing or mismatched 
 
 ## Coverage gaps before a complete software manual
 
-The 19 existing files and three in-flight domain chapters do not cover all **12 workspaces / 54 capabilities / 56 nested views** indexed under #130. In particular, Reports, Intelligence, Operations Center, many Administration/Settings and provider/runtime-specific workflows remain incomplete. Assign those to existing owning workstreams or bounded child issues before claiming a complete manual. A summary of unresolved content is not a substitute for actual tested user steps.
+The 19 historical tracked files and six in-flight domain chapters do not cover all **12 workspaces / 54 capabilities / 56 nested views** indexed under #130. Reports, Intelligence and Operations Center have in-flight drafts; Administration/Settings and provider/runtime-specific workflows still require additional coverage and source revalidation. Assign those to existing owning workstreams or bounded child issues before claiming a complete manual. A summary of unresolved content is not a substitute for actual tested user steps.
 
 **Decision:** all listed articles currently **HOLD**. No candidate inclusion, static-page exposure, signed Docs RC, production deployment, stable publication or human acceptance is authorized by this register.
