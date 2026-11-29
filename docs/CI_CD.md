@@ -12,26 +12,26 @@ contract. The canonical Delivery Notifications observer runs on protected
 It does not run PR-controlled code or download PR artifacts. It cannot publish
 or deploy Docs.
 
-| Configuration                     | Scope                       |
-| --------------------------------- | --------------------------- |
-| TELEGRAM_BOT_TOKEN                | Organization Actions secret |
-| TELEGRAM_CHAT_ID                  | Organization Actions secret |
-| TELEGRAM_GITHUB_ACTIONS_TOPIC_ID  | Organization Actions secret |
-| TELEGRAM_NOTIFICATIONS_ENABLED    | Actions variable            |
+| Configuration                    | Scope                       |
+| -------------------------------- | --------------------------- |
+| TELEGRAM_BOT_TOKEN               | Organization Actions secret |
+| TELEGRAM_CHAT_ID                 | Organization Actions secret |
+| TELEGRAM_GITHUB_ACTIONS_TOPIC_ID | Organization Actions secret |
+| TELEGRAM_NOTIFICATIONS_ENABLED   | Actions variable            |
 
 Use the selected-repository organization configuration; a repository enable
 variable may override the organization default. Missing/disabled configuration
 skips safely. Do not print actual credentials or destination IDs.
 
-| Governed boundary                          | Notification outcome                         |
-| ------------------------------------------ | -------------------------------------------- |
-| Current Ready Developer Check / promotion  | Actionable failure only                      |
-| Staging Full Admission                     | Admission PASS/failure; no deployment        |
-| Opt-in or approved RC publication          | RC published/failure; no deployment         |
-| Approved RC deployment                    | UAT required at event time, or failure       |
-| Main Full Admission                        | Source admission/failure, not a stable tag   |
-| Explicit stable publication                | Stable record published/failure              |
-| Separate accepted stable deployment        | Deployment outcome, not inferred acceptance |
+| Governed boundary                         | Notification outcome                        |
+| ----------------------------------------- | ------------------------------------------- |
+| Current Ready Developer Check / promotion | Actionable failure only                     |
+| Staging Full Admission                    | Admission PASS/failure; no deployment       |
+| Opt-in or approved RC publication         | RC published/failure; no deployment         |
+| Approved RC deployment                    | UAT required at event time, or failure      |
+| Main Full Admission                       | Source admission/failure, not a stable tag  |
+| Explicit stable publication               | Stable record published/failure             |
+| Separate accepted stable deployment       | Deployment outcome, not inferred acceptance |
 
 Docs admission includes Promotion Policy, Resolve Admission Evidence, Full
 Admission, Container Admission, Browser Quality Evidence and Admission
