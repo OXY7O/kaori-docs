@@ -143,6 +143,15 @@ for attestation in spdxjson slsaprovenance1; do
 done
 echo 'PASS: accepted immutable RC image, SPDX and SLSA cryptography reverified'
 
+# Reuse the existing adapter to verify/reconcile the accepted digest before
+# stable metadata creation. Preserve RC artifact identity in runtime receipt.
+export KAORI_DOCS_PRODUCTION_REQUEST=1 KAORI_DOCS_ATTACH_EXISTING_EDGE=1
+export ACCEPTED_SHA="$rc_sha" RC_TAG="$ACCEPTED_RC_TAG"
+bash scripts/release/deploy-release.sh preflight
+bash scripts/release/deploy-release.sh deploy
+[[ "$(api_get "$api/git/ref/heads/main" | jq -r '.object.sha')" == "$GITHUB_SHA" ]] || fail 'main advanced after target verification'
+echo 'PASS: production target verified against accepted immutable digest before stable publication'
+
 [[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ ]] || fail 'canonical stable publisher run ID missing'
 stable_body="$(jq -n --arg tag "$STABLE_TAG" --arg main "$GITHUB_SHA"   --arg rc "$ACCEPTED_RC_TAG" --arg rcsha "$rc_sha" --arg digest "$digest"   --arg image "$image_ref" --arg acceptance "$APPROVAL_REF" --arg run "$GITHUB_RUN_ID" '
   ["KAORI Docs stable artifact: " + $tag,
@@ -154,7 +163,8 @@ stable_body="$(jq -n --arg tag "$STABLE_TAG" --arg main "$GITHUB_SHA"   --arg rc
    "Cosign image signature + SPDX/SLSA verification: PASS",
    "Human acceptance authority: " + $acceptance,
    "Stable publication workflow run: " + $run,
-   "No image rebuild or retag was performed; production host deployment requires a separate governed action."] | join("\n")')"
+   "Production target reconciliation and shared-edge verification: PASS",
+   "No image rebuild or retag was performed; the immutable runtime receipt retains the accepted RC build identity."] | join("\n")')"
 payload="$(jq -n --arg tag "$STABLE_TAG" --arg sha "$GITHUB_SHA" --arg body "$stable_body"   '{tag_name:$tag,target_commitish:$sha,name:("KAORI Docs "+$tag),body:$body,draft:false,prerelease:false,make_latest:"true"}')"
 published="$(curl --fail-with-body -sS "${headers[@]}" -H 'Content-Type: application/json'   -X POST --data "$payload" "$api/releases")" ||
   fail 'stable release creation failed; inspect whether API partially created a tag before retry'
@@ -163,7 +173,7 @@ published="$(curl --fail-with-body -sS "${headers[@]}" -H 'Content-Type: applica
   fail 'unexpected stable release response'
 stable_sha="$(api_get "$api/git/ref/tags/$STABLE_TAG" | jq -r '.object.sha')"
 [[ "$stable_sha" == "$GITHUB_SHA" ]] || fail 'stable tag was not created on exact main source'
-echo "PASS: stable $STABLE_TAG published from main=$GITHUB_SHA using signed RC digest=$digest (no host mutation)"
+echo "PASS: stable $STABLE_TAG published from main=$GITHUB_SHA using signed RC digest=$digest (verified production target; no rebuild)"
  || true)"
 [[ "$(grep -c '^Human UAT evidence:' <<< "$uat" || true)" == 1 ]] || fail 'promotion requires exactly one Human UAT evidence link'
 [[ "$uat" =~ issues/([1-9][0-9]*)#issuecomment-([1-9][0-9]*)$ ]] || fail 'invalid promotion UAT evidence URL'
@@ -194,6 +204,48 @@ jq -e '.total_count <= 100 and
    "Browser Quality Evidence", "Admission Evidence"] | all(.[]; . as $name |
    [$jobs[] | select(.name == $name and .conclusion == "success")] | length == 1))' <<< "$jobs" >/dev/null ||
   fail 'main mandatory admission evidence incomplete'
+
+# #15/#36 are the existing product-version mapping and first-release
+# readiness authorities. Docs stable cannot imply unsupported App versions.
+for issue in 15 36; do
+  api_get "$api/issues/$issue" | jq -e '.state == "closed" and .state_reason == "completed"' >/dev/null ||
+    fail "Docs #$issue release/content acceptance still pending"
+done
+line="${STABLE_TAG%.*}"
+mapping="$(jq -ce --arg line "$line" '
+  select(.publication_state != "awaiting-release") | [.published[] | select(.line == $line)]
+  | select(length == 1) | .[0]
+' docs/PUBLISHED_VERSIONS.json)" || fail 'approved Application stable publication mapping absent'
+app_tag="$(jq -r '.application_release_tag' <<< "$mapping")"
+app_sha="$(jq -r '.application_source_sha' <<< "$mapping")"
+app_digest="$(jq -r '.application_image_digest' <<< "$mapping")"
+app_manifest="$(jq -r '.application_manifest_sha256' <<< "$mapping")"
+snapshot="$(jq -r '.docs_accepted_snapshot_sha' <<< "$mapping")"
+map_ref="$(jq -r '.docs_approval_url' <<< "$mapping")"
+[[ "$app_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "${app_tag%.*}" == "$line" &&
+   "$app_sha" =~ ^[a-f0-9]{40}$ && "$app_digest" =~ ^sha256:[a-f0-9]{64}$ &&
+   "$app_manifest" =~ ^(sha256:)?[a-f0-9]{64}$ && "$snapshot" =~ ^[a-f0-9]{40}$ ]] ||
+  fail 'approved Application mapping identity invalid'
+[[ "$(jq -r '.application_release_url' <<< "$mapping")" == "https://github.com/OXY7O/KAORI/releases/tag/$app_tag" ]] ||
+  fail 'Application mapping release URL mismatch'
+git merge-base --is-ancestor "$snapshot" "$rc_sha" || fail 'reviewed Docs snapshot is not in accepted RC'
+[[ "$map_ref" =~ ^https://github[.]com/OXY7O/kaori-docs/issues/15#issuecomment-([1-9][0-9]*)$ ]] ||
+  fail 'mapping lacks issue #15 approval'
+map_approval="$(api_get "$api/issues/comments/${BASH_REMATCH[1]}")"
+[[ "$(jq -r '.issue_url' <<< "$map_approval")" == "$api/issues/15" ]] || fail 'mapping approval issue mismatch'
+map_author="$(jq -r '.user.login // ""' <<< "$map_approval")"
+[[ "$map_author" =~ ^[A-Za-z0-9-]+$ ]] || fail 'invalid mapping approver'
+case "$(api_get "$api/collaborators/$map_author/permission" | jq -r '.permission')" in
+  admin|maintain|write) ;; *) fail 'mapping approver lacks write authority' ;; esac
+app_release="$(api_get "https://api.github.com/repos/OXY7O/KAORI/releases/tags/$app_tag")" ||
+  fail 'accepted Application stable release not found'
+jq -e --arg tag "$app_tag" '.tag_name == $tag and .draft == false and .prerelease == false' <<< "$app_release" >/dev/null ||
+  fail 'Application release is not stable'
+app_body="$(jq -r '.body // ""' <<< "$app_release")"
+grep -Fxq -- "- Accepted application source: $app_sha" <<< "$app_body" || fail 'Application accepted source mismatch'
+grep -Fxq -- "- Immutable digest: $app_digest" <<< "$app_body" || fail 'Application immutable digest mismatch'
+grep -Fxq -- '- Stable digest signature: PASS' <<< "$app_body" || fail 'Application signature evidence absent'
+echo 'PASS: independently reviewed promotion, exact UAT, main admission and approved Application release mapping'
 
 for endpoint in "$api/git/ref/tags/$STABLE_TAG" "$api/releases/tags/$STABLE_TAG"; do
   [[ "$(api_status "$endpoint")" == 404 ]] ||
