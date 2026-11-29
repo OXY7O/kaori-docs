@@ -91,90 +91,7 @@ jq -e --arg sha "$promotion_sha" --arg author "$pr_author" --arg cutoff "$merged
    | group_by(.user.login) | map(sort_by(.submitted_at) | last)
    | any(.[]; .state == "APPROVED" and .commit_id == $sha))
 ' <<< "$reviews" >/dev/null || fail 'exact-head independent promotion approval absent'
-uat="$(jq -r '.body // ""' <<< "$pull" | grep -E '^Human UAT evidence: https://github[.]com/OXY7O/kaori-docs/issues/[1-9][0-9]*#issuecomment-[1-9][0-9]*
-  [[ "$(api_status "$endpoint")" == 404 ]] ||
-    fail 'stable tag/release exists or status lookup was not definitively 404'
-done
-
-echo "PASS: approved main=$GITHUB_SHA stable=$STABLE_TAG RC=$ACCEPTED_RC_TAG digest=$digest; no rebuild"
-if [[ "$mode" == preflight ]]; then
-  echo 'PASS: main lineage, unchanged image inputs, exact approval and release uniqueness; no mutation'
-  exit 0
-fi
-
-# Independently validate the same signed RC subject before publishing stable
-# metadata. Never sign a freshly built stable image.
-[[ -n "${REGISTRY_USER:-}" && -n "${REGISTRY_PASSWORD:-}" ]] ||
-  fail 'registry verification credentials missing'
-command -v docker >/dev/null || fail 'Docker required for cryptographic verification'
-docker info >/dev/null || fail 'Docker runner unavailable'
-umask 077
-trust_dir="$(mktemp -d)"
-trap 'rm -rf -- "$trust_dir"' EXIT
-printf '%s' "$REGISTRY_PASSWORD" | DOCKER_CONFIG="$trust_dir" docker login "$REGISTRY_HOST"   --username "$REGISTRY_USER" --password-stdin >/dev/null
-# Stable release accepts exactly three canonical Docs RC signer
-# identities: manual staging, #51 exact-SHA request, and #102 protected
-# staging quality.yml after independent admission/rights. The selected
-# identity must also match BOTH signed attestations. No arbitrary workflow
-# ref, mutable release text or image tag can authorize stable promotion.
-cosign=(docker run --rm --user 0:0 -e DOCKER_CONFIG=/root/.docker -v "$trust_dir:/root/.docker:ro" ghcr.io/sigstore/cosign/cosign:v3.1.3)
-identity=''
-for allowed_ref in refs/heads/kaori/staging refs/heads/kaori/rc-request; do
-  candidate="https://github.com/OXY7O/kaori-docs/.github/workflows/publish-staging-image.yml@$allowed_ref"
-  if "${cosign[@]}" verify --certificate-identity "$candidate" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$image_ref" > "$trust_dir/rc-signature.json" 2>/dev/null; then
-    identity="$candidate"
-    break
-  fi
-done
-# #102: an accepted staging Full Admission run may sign with the existing
-# publisher implementation using quality.yml as the canonical OIDC caller.
-# Do not weaken the subject-digest, exact identity or attestation checks.
-if [[ -z "$identity" ]]; then
-  candidate='https://github.com/OXY7O/kaori-docs/.github/workflows/quality.yml@refs/heads/kaori/staging'
-  if "${cosign[@]}" verify --certificate-identity "$candidate" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$image_ref" > "$trust_dir/rc-signature.json" 2>/dev/null; then
-    identity="$candidate"
-  fi
-fi
-[[ -n "$identity" && -s "$trust_dir/rc-signature.json" ]] ||
-  fail 'accepted RC image signature lacks approved canonical publisher identity'
-for attestation in spdxjson slsaprovenance1; do
-  "${cosign[@]}" verify-attestation --type "$attestation"     --certificate-identity "$identity"     --certificate-oidc-issuer https://token.actions.githubusercontent.com "$image_ref" > "$trust_dir/$attestation.json" ||
-    fail "accepted RC $attestation attestation failed"
-done
-echo 'PASS: accepted immutable RC image, SPDX and SLSA cryptography reverified'
-
-# Reuse the existing adapter to verify/reconcile the accepted digest before
-# stable metadata creation. Preserve RC artifact identity in runtime receipt.
-export KAORI_DOCS_PRODUCTION_REQUEST=1 KAORI_DOCS_ATTACH_EXISTING_EDGE=1
-export ACCEPTED_SHA="$rc_sha" RC_TAG="$ACCEPTED_RC_TAG"
-bash scripts/release/deploy-release.sh preflight
-bash scripts/release/deploy-release.sh deploy
-[[ "$(api_get "$api/git/ref/heads/main" | jq -r '.object.sha')" == "$GITHUB_SHA" ]] || fail 'main advanced after target verification'
-echo 'PASS: production target verified against accepted immutable digest before stable publication'
-
-[[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ ]] || fail 'canonical stable publisher run ID missing'
-stable_body="$(jq -n --arg tag "$STABLE_TAG" --arg main "$GITHUB_SHA"   --arg rc "$ACCEPTED_RC_TAG" --arg rcsha "$rc_sha" --arg digest "$digest"   --arg image "$image_ref" --arg acceptance "$APPROVAL_REF" --arg run "$GITHUB_RUN_ID" '
-  ["KAORI Docs stable artifact: " + $tag,
-   "Accepted RC: " + $rc,
-   "Accepted RC source SHA: " + $rcsha,
-   "Stable main source SHA: " + $main,
-   "Immutable digest: " + $digest,
-   "Deployment authority: " + $image,
-   "Cosign image signature + SPDX/SLSA verification: PASS",
-   "Human acceptance authority: " + $acceptance,
-   "Stable publication workflow run: " + $run,
-   "Production target reconciliation and shared-edge verification: PASS",
-   "No image rebuild or retag was performed; the immutable runtime receipt retains the accepted RC build identity."] | join("\n")')"
-payload="$(jq -n --arg tag "$STABLE_TAG" --arg sha "$GITHUB_SHA" --arg body "$stable_body"   '{tag_name:$tag,target_commitish:$sha,name:("KAORI Docs "+$tag),body:$body,draft:false,prerelease:false,make_latest:"true"}')"
-published="$(curl --fail-with-body -sS "${headers[@]}" -H 'Content-Type: application/json'   -X POST --data "$payload" "$api/releases")" ||
-  fail 'stable release creation failed; inspect whether API partially created a tag before retry'
-[[ "$(jq -r '.tag_name' <<< "$published")" == "$STABLE_TAG" &&
-   "$(jq -r '.prerelease' <<< "$published")" == false ]] ||
-  fail 'unexpected stable release response'
-stable_sha="$(api_get "$api/git/ref/tags/$STABLE_TAG" | jq -r '.object.sha')"
-[[ "$stable_sha" == "$GITHUB_SHA" ]] || fail 'stable tag was not created on exact main source'
-echo "PASS: stable $STABLE_TAG published from main=$GITHUB_SHA using signed RC digest=$digest (verified production target; no rebuild)"
- || true)"
+uat="$(jq -r '.body // ""' <<< "$pull" | grep -E '^Human UAT evidence: https://github[.]com/OXY7O/kaori-docs/issues/[1-9][0-9]*#issuecomment-[1-9][0-9]*$' || true)"
 [[ "$(grep -c '^Human UAT evidence:' <<< "$uat" || true)" == 1 ]] || fail 'promotion requires exactly one Human UAT evidence link'
 [[ "$uat" =~ issues/([1-9][0-9]*)#issuecomment-([1-9][0-9]*)$ ]] || fail 'invalid promotion UAT evidence URL'
 uat_issue="${BASH_REMATCH[1]}"; uat_id="${BASH_REMATCH[2]}"
@@ -237,10 +154,17 @@ map_author="$(jq -r '.user.login // ""' <<< "$map_approval")"
 [[ "$map_author" =~ ^[A-Za-z0-9-]+$ ]] || fail 'invalid mapping approver'
 case "$(api_get "$api/collaborators/$map_author/permission" | jq -r '.permission')" in
   admin|maintain|write) ;; *) fail 'mapping approver lacks write authority' ;; esac
+map_body="$(jq -r '.body // ""' <<< "$map_approval")"
+for identity in "$app_tag" "$app_sha" "$app_digest" "$app_manifest" "$snapshot"; do
+  grep -Fq -- "$identity" <<< "$map_body" || fail 'approved mapping evidence does not bind exact application and Docs identities'
+done
 app_release="$(api_get "https://api.github.com/repos/OXY7O/KAORI/releases/tags/$app_tag")" ||
   fail 'accepted Application stable release not found'
-jq -e --arg tag "$app_tag" '.tag_name == $tag and .draft == false and .prerelease == false' <<< "$app_release" >/dev/null ||
+jq -e --arg tag "$app_tag" '.tag_name == $tag and .draft == false and .prerelease == false and (.target_commitish | test("^[a-f0-9]{40}$"))' <<< "$app_release" >/dev/null ||
   fail 'Application release is not stable'
+app_main="$(jq -r '.target_commitish' <<< "$app_release")"
+[[ "$(api_get "https://api.github.com/repos/OXY7O/KAORI/git/ref/tags/$app_tag" | jq -r '.object.sha')" == "$app_main" ]] ||
+  fail 'Application stable tag source mismatch'
 app_body="$(jq -r '.body // ""' <<< "$app_release")"
 grep -Fxq -- "- Accepted application source: $app_sha" <<< "$app_body" || fail 'Application accepted source mismatch'
 grep -Fxq -- "- Immutable digest: $app_digest" <<< "$app_body" || fail 'Application immutable digest mismatch'
@@ -299,6 +223,15 @@ for attestation in spdxjson slsaprovenance1; do
 done
 echo 'PASS: accepted immutable RC image, SPDX and SLSA cryptography reverified'
 
+# Reuse the existing adapter to verify/reconcile the accepted digest before
+# stable metadata creation. Preserve RC artifact identity in runtime receipt.
+export KAORI_DOCS_PRODUCTION_REQUEST=1 KAORI_DOCS_ATTACH_EXISTING_EDGE=1
+export ACCEPTED_SHA="$rc_sha" RC_TAG="$ACCEPTED_RC_TAG"
+bash scripts/release/deploy-release.sh preflight
+bash scripts/release/deploy-release.sh deploy
+bash scripts/release/promote-stable.sh preflight
+echo 'PASS: production target verified against accepted immutable digest before stable publication'
+
 [[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ ]] || fail 'canonical stable publisher run ID missing'
 stable_body="$(jq -n --arg tag "$STABLE_TAG" --arg main "$GITHUB_SHA"   --arg rc "$ACCEPTED_RC_TAG" --arg rcsha "$rc_sha" --arg digest "$digest"   --arg image "$image_ref" --arg acceptance "$APPROVAL_REF" --arg run "$GITHUB_RUN_ID" '
   ["KAORI Docs stable artifact: " + $tag,
@@ -310,7 +243,8 @@ stable_body="$(jq -n --arg tag "$STABLE_TAG" --arg main "$GITHUB_SHA"   --arg rc
    "Cosign image signature + SPDX/SLSA verification: PASS",
    "Human acceptance authority: " + $acceptance,
    "Stable publication workflow run: " + $run,
-   "No image rebuild or retag was performed; production host deployment requires a separate governed action."] | join("\n")')"
+   "Production target reconciliation and shared-edge verification: PASS",
+   "No image rebuild or retag was performed; the immutable runtime receipt retains the accepted RC build identity."] | join("\n")')"
 payload="$(jq -n --arg tag "$STABLE_TAG" --arg sha "$GITHUB_SHA" --arg body "$stable_body"   '{tag_name:$tag,target_commitish:$sha,name:("KAORI Docs "+$tag),body:$body,draft:false,prerelease:false,make_latest:"true"}')"
 published="$(curl --fail-with-body -sS "${headers[@]}" -H 'Content-Type: application/json'   -X POST --data "$payload" "$api/releases")" ||
   fail 'stable release creation failed; inspect whether API partially created a tag before retry'
@@ -319,4 +253,4 @@ published="$(curl --fail-with-body -sS "${headers[@]}" -H 'Content-Type: applica
   fail 'unexpected stable release response'
 stable_sha="$(api_get "$api/git/ref/tags/$STABLE_TAG" | jq -r '.object.sha')"
 [[ "$stable_sha" == "$GITHUB_SHA" ]] || fail 'stable tag was not created on exact main source'
-echo "PASS: stable $STABLE_TAG published from main=$GITHUB_SHA using signed RC digest=$digest (no host mutation)"
+echo "PASS: stable $STABLE_TAG published from main=$GITHUB_SHA using signed RC digest=$digest (verified production target; no rebuild)"
