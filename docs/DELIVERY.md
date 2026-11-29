@@ -8,7 +8,7 @@ Follow the [KAORI Engineering Delivery Workflow](https://github.com/OXY7O/KAORI/
 4. Run the **Developer Check** owned by #12 on the exact head. It will be path-aware, with link/MDX/build and dependency validation when applicable; a Draft result is not full admission.
 5. Receive independent review and meet the exact-head gates before staging merge.
 6. Run **Full Admission** against the exact merged `kaori/staging` SHA, including public-scope/link/asset/security and browser quality. Failed/missing required gates fail closed.
-7. Release Candidate and Release Deployment are **manual and separately authorized** under #13 and #14, using exact SHA, verified immutable digest, SBOM, provenance, signature and separate runtime receipts/rollback. Never trigger host deployment on push.
+7. Release Candidate and Release Deployment use the approved #177 staging orchestration when enabled, or separately authorized #13/#14 manual recovery. Both require exact admission, immutable digest, SBOM, provenance, signature and rollback evidence.
 8. Collect staging/server UAT, accessibility/light-dark/mobile/six-viewport evidence and explicit human acceptance.
 9. Promote via a `kaori/staging` → `main` PR; publish only after all relevant release and public-edge gates, with separately approved DNS/TLS/Host/SNI changes.
 
@@ -17,12 +17,15 @@ KAORI Application and Website already treat `vX.Y.Z-rc.N` as the staging
 candidate/UAT identity and `vX.Y.Z` as the promoted **main** stable identity
 with **the same signed immutable OCI digest**. The Docs bootstrap currently has
 no stable tag, so `main` promotion alone is **not** a stable product release.
-The stable publisher is an explicit main-only `Full Admission`
-`workflow_dispatch` with `stable_version`, `accepted_candidate_tag`,
-and `stable_approval_reference`, plus independent RC lineage, digest, signer,
-SBOM and provenance checks. It never rebuilds or mutates the VPS. Current
-Docs `#33` RC-to-public auto mode is **not** the approved production
-release model and must remain disabled pending issue #40.
+The normal stable path is the explicit main-only **Production Release**
+workflow (#178); `Full Admission` never requests production approval or
+publishes stable. Supply `stable_tag`, `accepted_candidate_tag`,
+`promotion_pr` and `stable_approval_reference` (issue #39). The reviewed
+promotion PR must carry exactly one `Human UAT evidence: <issue-comment URL>`
+line linking the accepted RC marker
+`KAORI_DOCS_UAT_ACCEPTED:<source-SHA>:<RC-tag>:<sha256-digest>`.
+The marker is recorded before promotion. Stable publication additionally
+requires accepted App release mapping and Docs content readiness (#15/#36).
 
 Application `kaori/rc-request` and `kaori/uat-request` are exact-SHA request
 triggers. Website's newer staging workflow supports a separately authorized,
@@ -30,27 +33,19 @@ feature-flagged post-admission publisher/deployer, while Docs initially uses
 its proven `rc-request` and `uat-request` paths. KAORI #4201 governs
 cross-repository parity; do not infer these workflows are interchangeable.
 
-**Current stable production design (issue #40):** the previously admitted
-#33 RC-publisher → public auto deployment is **retired**; a signed RC from
-staging is **not** a stable production release. The main-only publisher #39
-may create stable `vX.Y.Z` from the accepted RC's exact signed digest,
-after Human Acceptance and main admission, without rebuilding the image.
-Only a **successful main stable publication** can be considered for
-automatic Docs production deployment, and only when both repository
-Actions variable `KAORI_DOCS_STABLE_AUTO_DEPLOY_ENABLED=true` and the
-separate issue #40 Docs-only owner-approved standing marker are present.
-The workflow revalidates stable main tag/RC digest, exact publisher
-run, current main and admitted original RC before any SSH mutation.
-Before enabling standing auto-deploy, perform one **manual stable cutover UAT**
-using the same `Release Deployment` workflow on `main` with
-`stable_tag=vX.Y.Z`, `publish_existing_edge=true` and an issue #40
-write-authorized approval-reference comment containing the exact marker
-`KAORI_DOCS_STABLE_DEPLOY_APPROVED:<main-SHA>:<RC-tag>:<stable-tag>:<sha256-digest>`.
-The workflow independently verifies the actual signed stable release,
-successful publisher run and unchanged signed RC digest; it must not require
-the standing auto policy for this bounded manual UAT. Only after public
-Docs-only cutover/rollback, all-site edge verification and Human Acceptance
-may the separate auto-deploy variable and standing approval be enabled.
+**Current stable production design (#178, #39/#40):** production requires
+a separate explicit release request, exact main admission and native independent
+`production` Environment approval. The reviewed release script verifies
+the accepted RC signature and attestations, reconciles the configured target
+using the existing deployment adapter, and verifies the public edge and
+committed receipt before publishing stable GitHub metadata. No image rebuild
+or retag occurs. The original immutable RC build identity remains in the
+runtime receipt. A failure before publication does not imply stable delivery.
+The former quality.yml stable job and automatic workflow_run handoff are
+retired; the old auto-deploy variable no longer activates production.
+Explicit `Release Deployment` on main is retained for already published
+stable recovery with exact issue #40 per-digest approval. Normal main pushes
+are admission only.
 The runtime uses the existing isolated `kaori-docs` Compose, committed
 receipt and Docs-only shared-edge reattachment, then full all-site
 verification. Staging RC/UAT and main stable are **distinct version authorities**,

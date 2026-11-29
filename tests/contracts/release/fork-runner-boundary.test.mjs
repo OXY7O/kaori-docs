@@ -83,17 +83,24 @@ test('approved legal notice files route as docs-only while unknown paths remain 
 });
 
 test('Docs release jobs bind native approval environments before mutation', () => {
-  const stable = job(workflow('quality'), 'stable-publication');
+  const production = workflow('release-production');
+  const stable = job(production, 'stable-publication');
+  const request = job(production, 'release-request');
   const rc = job(workflow('publish-staging-image'), 'publish');
   const deploy = job(workflow('deploy-staging-host'), 'deploy');
 
   assert.match(stable, /environment:\n      name: production/);
-  assert.match(stable, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(request, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(stable, /needs: release-request/);
+  assert.match(stable, /group: kaori-docs-release-deploy/);
+  assert.doesNotMatch(production, /^  push:|^  pull_request:|^  workflow_run:/m);
+  assert.doesNotMatch(workflow('quality'), /name: production|stable-publication:/);
+  assert.doesNotMatch(request, /environment:|secrets\./);
   assert.match(rc, /environment:\n      name: staging/);
   assert.match(rc, /refs\/heads\/kaori\/rc-request/);
 
   assert.match(deploy, /environment:\n      name:/);
-  assert.match(deploy, /github\.event_name == 'workflow_run'/);
+  assert.doesNotMatch(deploy, /workflow_run:/);
   assert.match(deploy, /github\.ref == 'refs\/heads\/main'/);
   assert.match(deploy, /&& 'production' \|\| 'staging'/);
   for (const name of [stable, rc, deploy]) {
@@ -179,4 +186,20 @@ test('opt-in staging publisher and separate deployer are admitted and rights-gat
     stable,
     /--insecure-ignore-tlog|--insecure-ignore-sct|--allow-insecure-registry/,
   );
+});
+
+test('explicit production request verifies target before creating stable metadata', () => {
+  const source = readFileSync('scripts/release/promote-stable.sh', 'utf8');
+  const deploy = readFileSync('scripts/release/deploy-release.sh', 'utf8');
+  assert.match(source, /exact-head independent promotion approval absent/);
+  assert.match(source, /promotion UAT marker does not bind the signed RC/);
+  assert.match(source, /main mandatory admission evidence incomplete/);
+  assert.match(source, /approved Application stable publication mapping absent/);
+  assert.match(source, /Application immutable digest mismatch/);
+  assert.match(source, /KAORI_DOCS_PRODUCTION_REQUEST=1/);
+  const reconciliation = source.indexOf('scripts/release/deploy-release.sh deploy');
+  const publication = source.indexOf('-X POST --data');
+  assert.ok(reconciliation > -1 && publication > reconciliation);
+  assert.match(deploy, /production target reconciliation requires canonical/);
+  assert.match(deploy, /automatic stable handoff retired/);
 });

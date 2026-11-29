@@ -118,42 +118,22 @@ The immutable digest must come from the **registry's actual manifest/index**, re
 
 **Quarantine record (2026-11-02):** Attempt 2 of [RC run #41447703825](https://github.com/OXY7O/kaori-docs/actions/runs/41447703825) built/pushed the registry tag `v0.1.0-rc.1` from staging source `129336ff33d7e96a76d4ae9ea1df4b35e1628c2e`. Docker push and pull reported digest `sha256:c466a76d617ae3aa92439630b36bc618e9acf191882ab5385e844daf9b4ebc1d`, but strict local `RepoDigests` equality failed **before signature/SBOM attestation and GitHub release finalization**. Therefore `v0.1.0-rc.1` is **INCOMPLETE / QUARANTINED / NEVER DEPLOY**, even though registry storage contains a tag. No mutating retry, retag, overwrite or deletion is authorized by the digest fix. A newly admitted source must use a **new** explicitly approved artifact tag, initially proposed `v0.1.0-rc.2`, with complete signed evidence. Registry tag visibility never substitutes for acceptance.
 
-## Stable-release use of accepted RC (issue #39)
+## Stable-release use of accepted RC (issues #39/#40/#178)
 
-After staging/UAT Human Acceptance and a reviewed `kaori/staging` → `main`
-promotion, the stable SemVer `vX.Y.Z` **must refer to exactly the same signed
-RC OCI digest** as `vX.Y.Z-rc.N`. No new application image build, no
-retag/overwrite of a previously signed RC, and no public production mutation
-from merely creating the stable GitHub Release. Main-only manual stable
-publication runs as a gated job in `Full Admission`, with issue #39
-SHA/tag/digest-bound approval, unchanged application build inputs, signed
-image/SBOM/SLSA verification, and unique SemVer. See
-[Release Deployment](RELEASE_DEPLOYMENT.md).
+After staging Human Acceptance, reviewed promotion and exact main Full
+Admission, the explicitly requested `Production Release` verifies the
+accepted signed RC, approved App release mapping and Docs content readiness,
+then reconciles the production target through the existing deployment
+adapter under native production Environment approval. Only successful
+target/receipt/shared-edge verification permits stable GitHub publication.
+Stable `vX.Y.Z` uses the same signed immutable RC digest and source, never a
+new build or retag. The live runtime retains the original RC build identity.
+The release record binds the stable main source, accepted RC, digest,
+approval and successful target verification. Main push cannot release.
 
-The historic #33 proposed RC publisher-completion auto-to-public path must
-remain DISABLED: final production deployment is owned by the separate stable
-release/production workstream #40. An RC is staging/UAT evidence rather than accepted stable identity, **not**
-proof of stable main acceptance.
-
-## Production handoff from stable main only (issue #40)
-
-The previously proposed successful `Release Candidate` →
-public Docs auto-deployment under #33 is obsolete and explicitly
-fail-closed. RC `vX.Y.Z-rc.N` remains the **staging/UAT artifact**,
-which is not accepted as a stable production version on the strength
-of signature or CI alone.
-
-After explicit RC/UAT Human Acceptance and reviewed promotion into
-`main`, the main-only signed stable publisher #39 creates
-`vX.Y.Z` GitHub Release metadata containing the **unchanged RC
-digest and source** plus the exact successful main publisher run ID.
-It does **not** rebuild the container image. GitHub suppresses
-follow-up `release.published` events from `GITHUB_TOKEN`:
-the release deployment workflow therefore listens for completion of
-the exact successful main `Full Admission` stable publication run,
-then rechecks stable release/RC/digest/human approval and separate
-production issue #40 standing authorization. Default is disabled.
-See [Release Deployment](RELEASE_DEPLOYMENT.md).
+The retired automatic publication-to-production handoff is not a recovery
+path. Use separately approved manual stable deployment only for an already
+published release, as documented in [Release Deployment](RELEASE_DEPLOYMENT.md).
 
 ## Recovery without mutation
 

@@ -1,18 +1,12 @@
 name: Release Deployment
-run-name: 'Release Deployment · ${{ inputs.candidate_tag || github.event.workflow_run.head_sha || github.sha }}'
+run-name: 'Release Deployment · ${{ inputs.candidate_tag || inputs.stable_tag || github.sha }}'
 on:
   # #51: a request branch signals exact admitted staging SHA. It is never
   # a second runtime or alternate release authority.
   push:
     branches:
       - kaori/uat-request
-  # Issue #40: only successful MAIN stable publication, never signed RC alone.
-  # GitHub GITHUB_TOKEN-issued releases do not trigger another release workflow;
-  # workflow_run completion is the canonical, independently verified handoff.
-  workflow_run:
-    workflows: [Full Admission]
-    types: [completed]
-    branches: [main]
+  # Production Release owns normal stable reconciliation; explicit recovery remains.
   workflow_dispatch:
     inputs:
       candidate_tag:
@@ -43,23 +37,13 @@ jobs:
   deploy:
     name: Deploy Release Candidate
     if: >-
-      ${{
-        github.event_name == 'workflow_dispatch' ||
-        (github.event_name == 'push' && github.ref == 'refs/heads/kaori/uat-request') ||
-        (
-          github.event_name == 'workflow_run' &&
-          vars.KAORI_DOCS_STABLE_AUTO_DEPLOY_ENABLED == 'true' &&
-          github.event.workflow_run.conclusion == 'success' &&
-          github.event.workflow_run.event == 'workflow_dispatch' &&
-          github.event.workflow_run.head_branch == 'main' &&
-          github.event.workflow_run.head_repository.full_name == github.repository
-        )
-      }}
+      ${{ (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/kaori/staging' || github.ref == 'refs/heads/main')) ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/kaori/uat-request') }}
     runs-on: [self-hosted, linux, x64, kaori-ci]
     # The same single-slot host job serves RC/UAT and accepted stable events;
     # GitHub Environment selection happens before any SSH or registry secret use.
     environment:
-      name: ${{ (github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && 'production' || 'staging' }}
+      name: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') && 'production' || 'staging' }}
       url: https://docs.kaori.cloud
     timeout-minutes: 45
     env:
@@ -67,13 +51,12 @@ jobs:
       RC_TAG: ${{ inputs.candidate_tag }}
       APPROVAL_REF: ${{ inputs.approval_reference }}
       KAORI_DOCS_AUTO_POLICY: '0'
-      KAORI_DOCS_STABLE_POLICY: ${{ (github.event_name == 'workflow_run' || (inputs.stable_tag != '' && github.ref == 'refs/heads/main')) && '1' || '0' }}
+      KAORI_DOCS_STABLE_POLICY: ${{ (inputs.stable_tag != '' && github.ref == 'refs/heads/main') && '1' || '0' }}
       KAORI_DOCS_STABLE_MANUAL: ${{ github.event_name == 'workflow_dispatch' && inputs.stable_tag != '' && '1' || '0' }}
       KAORI_DOCS_STAGING_UAT: ${{ ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/kaori/staging') || (github.event_name == 'push' && github.ref == 'refs/heads/kaori/uat-request')) && '1' || '0' }}
-      KAORI_DOCS_MAIN_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || (inputs.stable_tag != '' && github.sha || '') }}
+      KAORI_DOCS_MAIN_SHA: ${{ inputs.stable_tag != '' && github.sha || '' }}
       KAORI_DOCS_STABLE_TAG: ${{ inputs.stable_tag }}
-      KAORI_DOCS_STABLE_RUN_ID: ${{ github.event.workflow_run.id }}
-      KAORI_DOCS_ATTACH_EXISTING_EDGE: ${{ (github.event_name == 'workflow_run' || (github.event_name == 'push' && github.ref == 'refs/heads/kaori/uat-request')) && '1' || (inputs.publish_existing_edge && '1' || '0') }}
+      KAORI_DOCS_ATTACH_EXISTING_EDGE: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/kaori/uat-request') && '1' || (inputs.publish_existing_edge && '1' || '0') }}
       GH_TOKEN: ${{ github.token }}
       REGISTRY_HOST: ${{ vars.KAORI_DOCS_DOCKER_REGISTRY_HOST }}
       REGISTRY_IMAGE: ${{ vars.KAORI_DOCS_DOCKER_REGISTRY_IMAGE }}
@@ -187,7 +170,7 @@ jobs:
       - name: Checkout exact approved source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Resolve explicitly approved one-time stable UAT without standing auto policy
@@ -204,7 +187,7 @@ jobs:
             { echo 'BLOCK: stable UAT must reconcile approved public Docs-only edge' >&2; exit 1; }
           api="https://api.github.com/repos/$GITHUB_REPOSITORY"
           headers=(-H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json')
-          get() { curl --fail-with-body -fsS "${headers[@]}" "$1"; }
+          get() { curl --fail-with-body -sS "${headers[@]}" "$1"; }
           [[ "$(get "$api/git/ref/heads/main" | jq -r '.object.sha')" == "$KAORI_DOCS_MAIN_SHA" ]] ||
             { echo 'BLOCK: stale main source' >&2; exit 1; }
           release="$(get "$api/releases/tags/$KAORI_DOCS_STABLE_TAG")"
@@ -222,60 +205,6 @@ jobs:
             { echo 'BLOCK: stable release exact RC/source/run identity missing' >&2; exit 1; }
           printf 'ACCEPTED_SHA=%s\nRC_TAG=%s\nKAORI_DOCS_STABLE_RUN_ID=%s\n' "$source" "$rc" "$run" >> "$GITHUB_ENV"
           echo 'PASS: per-digest approved manual stable UAT resolved; crypto/host checks remain mandatory'
-      - name: Resolve exact stable main publication and separately approved Docs production policy
-        if: ${{ github.event_name == 'workflow_run' }}
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_REPOSITORY" == OXY7O/kaori-docs ]] || exit 1
-          [[ "$KAORI_DOCS_MAIN_SHA" =~ ^[a-f0-9]{40}$ && "$KAORI_DOCS_STABLE_RUN_ID" =~ ^[0-9]+$ ]] || exit 1
-          api="https://api.github.com/repos/$GITHUB_REPOSITORY"
-          headers=(-H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json')
-          get() { curl --fail-with-body -fsS "${headers[@]}" "$1"; }
-          [[ "$(get "$api/git/ref/heads/main" | jq -r '.object.sha')" == "$KAORI_DOCS_MAIN_SHA" ]] ||
-            { echo 'BLOCK: stale main source; no production cutover' >&2; exit 1; }
-          upstream="$(get "$api/actions/runs/$KAORI_DOCS_STABLE_RUN_ID")"
-          jq -e --arg sha "$KAORI_DOCS_MAIN_SHA" '
-            .path == ".github/workflows/quality.yml" and
-            .event == "workflow_dispatch" and .head_branch == "main" and
-            .head_repository.full_name == "OXY7O/kaori-docs" and
-            .head_sha == $sha and .status == "completed" and .conclusion == "success"
-          ' <<< "$upstream" >/dev/null || { echo 'BLOCK: untrusted main publisher run' >&2; exit 1; }
-          upstream_jobs="$(get "$api/actions/runs/$KAORI_DOCS_STABLE_RUN_ID/jobs?per_page=100")"
-          jq -e '[.jobs[] | select(.name == "Publish Accepted Stable Release" and .conclusion == "success")] | length == 1' <<< "$upstream_jobs" >/dev/null ||
-            { echo 'BLOCK: no successful stable publication job' >&2; exit 1; }
-          # One stable release for the event run; never select arbitrary/latest
-          # GitHub release or trust a mutable tag without source/run agreement.
-          all="$(get "$api/releases?per_page=100")"
-          matching="$(jq -c --arg sha "$KAORI_DOCS_MAIN_SHA" --arg run "$KAORI_DOCS_STABLE_RUN_ID" '
-            [.[] | select(.draft == false and .prerelease == false and .target_commitish == $sha)
-                 | select(.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))
-                 | select((.body // "" | split("\n") | index("Stable publication workflow run: " + $run)) != null)]
-          ' <<< "$all")"
-          [[ "$(jq length <<< "$matching")" == 1 ]] ||
-            { echo 'BLOCK: stable publication must map to exactly one main-SHA/run/tag' >&2; exit 1; }
-          tag="$(jq -r '.[0].tag_name' <<< "$matching")"
-          body="$(jq -r '.[0].body' <<< "$matching")"
-          rc="$(grep -E '^Accepted RC: v[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*$' <<< "$body" | cut -d' ' -f3)" ||
-            { echo 'BLOCK: accepted RC missing' >&2; exit 1; }
-          source="$(grep -E '^Accepted RC source SHA: [a-f0-9]{40}$' <<< "$body" | awk '{print $5}')" ||
-            { echo 'BLOCK: signed RC SHA missing' >&2; exit 1; }
-          [[ "$rc" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*$ &&
-             "${rc%-rc.*}" == "$tag" && "$source" =~ ^[a-f0-9]{40}$ ]] ||
-            { echo 'BLOCK: stable release/RC identity mismatch' >&2; exit 1; }
-          [[ "$(get "$api/git/ref/tags/$tag" | jq -r '.object.sha')" == "$KAORI_DOCS_MAIN_SHA" ]] ||
-            { echo 'BLOCK: stable tag not on accepted main' >&2; exit 1; }
-          # Separate opt-in standing production authority. Lack of an exact
-          # approved issue #40 policy blocks before any SSH/registry step.
-          comments="$(get "$api/issues/40/comments?per_page=100")"
-          approved="$(jq -c '[.[] | select((.body // "" | split("\n") |
-            index("KAORI_DOCS_STABLE_AUTO_DEPLOY_APPROVED:docs.kaori.cloud:docker.io/lethisaputri/kaori-docs:main-stable-only")) != null)]' <<< "$comments")"
-          [[ "$(jq length <<< "$approved")" == 1 ]] ||
-            { echo 'BLOCK: stable Docs production policy not uniquely approved' >&2; exit 1; }
-          approval="$(jq -r '.[0].html_url' <<< "$approved")"
-          [[ "$approval" =~ ^https://github[.]com/OXY7O/kaori-docs/issues/40#issuecomment-[0-9]+$ ]] || exit 1
-          printf 'ACCEPTED_SHA=%s\nRC_TAG=%s\nAPPROVAL_REF=%s\nKAORI_DOCS_STABLE_TAG=%s\n' "$source" "$rc" "$approval" "$tag" >> "$GITHUB_ENV"
-          echo 'PASS: exact successful main stable publication and separate Docs production policy resolved'
       - name: Verify prerelease, pinned host and explicit approval reference
         shell: bash
         run: bash scripts/release/deploy-release.sh preflight

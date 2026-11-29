@@ -23,15 +23,15 @@ Use the selected-repository organization configuration; a repository enable
 variable may override the organization default. Missing/disabled configuration
 skips safely. Do not print actual credentials or destination IDs.
 
-| Governed boundary                         | Notification outcome                        |
-| ----------------------------------------- | ------------------------------------------- |
-| Current Ready Developer Check / promotion | Actionable failure only                     |
-| Staging Full Admission                    | Admission PASS/failure; no deployment       |
-| Opt-in or approved RC publication         | RC published/failure; no deployment         |
-| Approved RC deployment                    | UAT required at event time, or failure      |
-| Main Full Admission                       | Source admission/failure, not a stable tag  |
-| Explicit stable publication               | Stable record published/failure             |
-| Separate accepted stable deployment       | Deployment outcome, not inferred acceptance |
+| Governed boundary                         | Notification outcome                          |
+| ----------------------------------------- | --------------------------------------------- |
+| Current Ready Developer Check / promotion | Actionable failure only                       |
+| Staging Full Admission                    | Admission PASS/failure; no deployment         |
+| Opt-in or approved RC publication         | RC published/failure; no deployment           |
+| Approved RC deployment                    | UAT required at event time, or failure        |
+| Main Full Admission                       | Source admission/failure, not a stable tag    |
+| Explicit production release               | Stable Release Complete or actionable failure |
+| Manual stable recovery                    | Deployment outcome, not inferred acceptance   |
 
 Docs admission includes Promotion Policy, Resolve Admission Evidence, Full
 Admission, Container Admission, Browser Quality Evidence and Admission
@@ -44,10 +44,12 @@ consolidated delivery event. Publication alone is not deployment; UAT Required
 requires actual successful deployment and exact signed candidate identity.
 If automatic publication succeeds but deployment fails or is incomplete,
 report the blocked boundary instead of a successful UAT notification.
-Stable publication is a separately authorized main Full Admission dispatch.
-Stable deployment is a separate accepted workflow result. If a unique matching
-release record and digest cannot be resolved, report incomplete evidence
-rather than inventing an identity.
+Production Release (#178) is the only normal stable request. One
+consolidated Stable Release Complete requires successful request validation,
+production reconciliation/publication job and matching stable record with
+verified target evidence and exact run identity. Separate manual recovery
+reports its deployment outcome. Missing identity is incomplete evidence,
+not a success claim.
 
 The observer uses completed run metadata (including canonical run-name
 suffixes), current governed heads and exact run attempts. Draft, routine
@@ -93,7 +95,7 @@ PR, arbitrary Release, or RC publication authorizes stable production.
 | Full Admission: promotion policy and evidence lookup | `ubuntu-24.04` (GitHub-hosted) | Source validation / evidence reuse  |
 | Full Admission: static, container, and browser       | `ubuntu-24.04` (GitHub-hosted) | Exact source SHA and executed gates |
 | Full Admission: admission evidence                   | `ubuntu-24.04` (GitHub-hosted) | Immutable acceptance evidence       |
-| Full Admission: stable publication                   | `platform-ci` (self-hosted)    | Privileged, separately authorized   |
+| Production Release: stable delivery                  | `platform-ci` (self-hosted)    | Privileged, separately authorized   |
 | Release Candidate                                    | `platform-ci` (self-hosted)    | Separate approved release workflow  |
 | Release Deployment                                   | `kaori-ci` (self-hosted)       | Approved release / SSH trust        |
 

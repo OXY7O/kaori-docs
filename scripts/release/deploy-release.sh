@@ -11,6 +11,10 @@ stable_policy="${KAORI_DOCS_STABLE_POLICY:-0}"
 stable_manual="${KAORI_DOCS_STABLE_MANUAL:-0}"
 stage_rc="${KAORI_DOCS_STAGING_UAT:-0}"
 auto_stage="${KAORI_DOCS_STAGING_AUTO:-0}"
+production_request="${KAORI_DOCS_PRODUCTION_REQUEST:-0}"
+[[ "$production_request" =~ ^[01]$ ]] || fail 'invalid production request indicator'
+[[ "$production_request" == 0 || ( "$auto_stage" == 0 && "$stage_rc" == 0 && "$stable_policy" == 0 && "$stable_manual" == 0 ) ]] ||
+  fail 'explicit production request cannot combine other release modes'
 [[ "$auto_stage" =~ ^[01]$ ]] || fail 'invalid automatic staging indicator'
 [[ "$auto_stage" == 0 || ( "$stage_rc" == 1 && "$stable_policy" == 0 && "$stable_manual" == 0 ) ]] ||
   fail 'automatic staging cannot authorize stable or non-UAT deployment'
@@ -21,7 +25,7 @@ auto_stage="${KAORI_DOCS_STAGING_AUTO:-0}"
   fail 'manual stable mode requires stable release authority'
 [[ "$stage_rc" == 0 || ( "$stable_policy" == 0 && "$stable_manual" == 0 ) ]] ||
   fail 'staging RC mode cannot be combined with stable production release'
-[[ "$stable_policy" == 1 || "$stage_rc" == 1 ]] ||
+[[ "$stable_policy" == 1 || "$stage_rc" == 1 || "$production_request" == 1 ]] ||
   fail 'RC release requires explicit RC request and signed-digest authorization'
 # This limited-size development deployment has ONE active Docs frontend.
 # RC and stable both replace its image and reconcile ONLY the pre-approved
@@ -29,14 +33,21 @@ auto_stage="${KAORI_DOCS_STAGING_AUTO:-0}"
 [[ "${KAORI_DOCS_ATTACH_EXISTING_EDGE:-0}" == 1 ]] ||
   fail 'single-slot Docs release requires existing-edge reconciliation; no private parallel stage'
 auto_policy="$stable_policy"
-if [[ "$auto_stage" == 1 ]]; then auto_policy=1; fi
-if [[ "$stable_policy" == 1 ]]; then
+if [[ "$auto_stage" == 1 || "$production_request" == 1 ]]; then auto_policy=1; fi
+if [[ "$production_request" == 1 ]]; then
+  [[ "$GITHUB_REPOSITORY" == OXY7O/kaori-docs && "$GITHUB_EVENT_NAME" == workflow_dispatch &&
+     "$GITHUB_REF" == refs/heads/main &&
+     "$GITHUB_WORKFLOW_REF" == OXY7O/kaori-docs/.github/workflows/release-production.yml@refs/heads/main &&
+     "${ACCEPTED_RC_TAG:-}" == "$RC_TAG" ]] || fail 'production target reconciliation requires canonical explicit release request'
+  # Reverify the immutable acceptance and exact current main prior to target access.
+  # Preflight exits before invoking this deployment adapter.
+  bash scripts/release/promote-stable.sh preflight
+elif [[ "$stable_policy" == 1 ]]; then
   if [[ "$stable_manual" == 1 ]]; then
     [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/main ]] ||
       fail 'one-time stable UAT must be manually dispatched against main'
   else
-    [[ "$GITHUB_EVENT_NAME" == workflow_run && "$GITHUB_REF" == refs/heads/main ]] ||
-      fail 'stable auto deployment requires canonical completed default-branch publication'
+    fail 'automatic stable handoff retired; use explicit Production Release or approved recovery'
   fi
   [[ "${KAORI_DOCS_ATTACH_EXISTING_EDGE:-0}" == 1 ]] ||
     fail 'stable production must reconcile the already registered Docs-only public edge'
@@ -73,7 +84,10 @@ else
   fi
 fi
 approval_id="${BASH_REMATCH[1]:-}"
-if [[ "$stable_policy" == 1 ]]; then
+if [[ "$production_request" == 1 ]]; then
+  [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || fail 'production checkout mismatch'
+  git merge-base --is-ancestor "$ACCEPTED_SHA" "$GITHUB_SHA" || fail 'accepted RC is not on production main lineage'
+elif [[ "$stable_policy" == 1 ]]; then
   [[ "$(git rev-parse HEAD)" == "$KAORI_DOCS_MAIN_SHA" ]] ||
     fail 'stable deployment code is not the exact accepted main checkout'
 else
@@ -94,7 +108,9 @@ port="${DOCS_SSH_PORT:-22}"
 command -v ssh-keygen >/dev/null && command -v ssh >/dev/null && command -v scp >/dev/null || fail 'SSH runner dependencies missing'
 api="https://api.github.com/repos/$GITHUB_REPOSITORY"
 headers=(-H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json')
-if [[ "$stable_policy" == 1 ]]; then
+if [[ "$production_request" == 1 ]]; then
+  [[ "$(curl -fsS "${headers[@]}" "$api/git/ref/heads/main" | jq -r '.object.sha')" == "$GITHUB_SHA" ]] || fail 'main changed before production reconciliation'
+elif [[ "$stable_policy" == 1 ]]; then
   current_main="$(curl -fsS "${headers[@]}" "$api/git/ref/heads/main" | jq -r '.object.sha')"
   [[ "$current_main" == "$KAORI_DOCS_MAIN_SHA" ]] || fail 'main changed after stable release'
   git merge-base --is-ancestor "$ACCEPTED_SHA" "$KAORI_DOCS_MAIN_SHA" ||
@@ -135,7 +151,7 @@ if [[ "$auto_stage" == 1 ]]; then
   tag_ref="$(curl -fsS "${headers[@]}" "$api/git/ref/tags/$RC_TAG")"
   jq -e --arg sha "$ACCEPTED_SHA" '.object.type == "commit" and .object.sha == $sha' <<< "$tag_ref" >/dev/null ||
     fail 'automatic RC Git tag does not match admitted staging'
-else
+elif [[ "$production_request" != 1 ]]; then
   approval="$(curl -fsS "${headers[@]}" "$api/issues/comments/$approval_id")" || fail 'approval inaccessible'
 fi
 if [[ "$stable_policy" == 1 ]]; then
@@ -177,23 +193,29 @@ if [[ "$stable_policy" == 1 ]]; then
   publisher="$(curl -fsS "${headers[@]}" "$api/actions/runs/$KAORI_DOCS_STABLE_RUN_ID")" ||
     fail 'exact stable publisher run missing'
   jq -e --arg main "$KAORI_DOCS_MAIN_SHA" '
-    ((.name // "") | startswith("Full Admission")) and
-    .path == ".github/workflows/quality.yml" and
+    ((.path == ".github/workflows/quality.yml" and ((.name // "") | startswith("Full Admission"))) or
+     (.path == ".github/workflows/release-production.yml" and ((.name // "") | startswith("Production Release")))) and
     .event == "workflow_dispatch" and
     .head_branch == "main" and .head_sha == $main and
     .status == "completed" and .conclusion == "success" and
     .head_repository.full_name == "OXY7O/kaori-docs"
   ' <<< "$publisher" >/dev/null || fail 'accepted stable publisher run was not successful on main'
-  jobs="$(curl -fsS "${headers[@]}" "$api/actions/runs/$KAORI_DOCS_STABLE_RUN_ID/jobs?per_page=100")" ||
+  publisher_attempt="$(jq -r '.run_attempt' <<< "$publisher")"
+  [[ "$publisher_attempt" =~ ^[1-9][0-9]*$ ]] || fail 'invalid stable publisher attempt'
+  jobs="$(curl -fsS "${headers[@]}" "$api/actions/runs/$KAORI_DOCS_STABLE_RUN_ID/attempts/$publisher_attempt/jobs?per_page=100")" ||
     fail 'stable publisher job evidence missing'
-  jq -e '[.jobs[] | select(.name == "Publish Accepted Stable Release" and .conclusion == "success")] | length == 1' <<< "$jobs" >/dev/null ||
+  publisher_job="Publish Accepted Stable Release"
+  if [[ "$(jq -r '.path' <<< "$publisher")" == .github/workflows/release-production.yml ]]; then
+    publisher_job="Release Accepted Artifact to Production"
+  fi
+  jq -e --arg name "$publisher_job" '.total_count <= 100 and ([.jobs[] | select(.name == $name and .conclusion == "success")] | length == 1)' <<< "$jobs" >/dev/null ||
     fail 'stable publication job was not successful'
   human_user="$(jq -r '.user.login // ""' <<< "$human_approval")"
   [[ "$human_user" =~ ^[A-Za-z0-9-]+$ ]] || fail 'invalid stable acceptance author'
   human_permission="$(curl -fsS "${headers[@]}" "$api/collaborators/$human_user/permission" | jq -r '.permission')" ||
     fail 'cannot verify stable human acceptance author'
   case "$human_permission" in admin|maintain|write) ;; *) fail 'stable acceptor lacks write permission' ;; esac
-elif [[ "$auto_stage" != 1 ]]; then
+elif [[ "$auto_stage" != 1 && "$production_request" != 1 ]]; then
   [[ "$(jq -r '.issue_url' <<< "$approval")" == "$api/issues/14" ]] ||
     fail 'RC/UAT approval issue mismatch'
   grep -Fxq "KAORI_DOCS_DEPLOY_APPROVED:$ACCEPTED_SHA:$RC_TAG:$digest" <<< "$(jq -r '.body // ""' <<< "$approval")" ||
@@ -220,10 +242,12 @@ if [[ "$auto_stage" == 1 ]]; then
       | all(.[]; . as $name | [$jobs[] | select(.name == $name and .conclusion == "success")] | length == 1))
   ' <<< "$jobs" >/dev/null || fail 'automatic deployment requires all exact-attempt admission and publication gates'
 else
+  if [[ "$production_request" != 1 ]]; then
   approval_user="$(jq -r '.user.login // ""' <<< "$approval")"
   [[ "$approval_user" =~ ^[A-Za-z0-9-]+$ ]] || fail 'invalid approval author'
   approval_permission="$(curl -fsS "${headers[@]}" "$api/collaborators/$approval_user/permission" | jq -r '.permission')" || fail 'cannot verify approval authority'
   case "$approval_permission" in admin|maintain|write) ;; *) fail 'deployment approver lacks write permission' ;; esac
+  fi
   runs="$(curl -fsS "${headers[@]}" "$api/actions/workflows/quality.yml/runs?branch=kaori%2Fstaging&event=push&per_page=100")"
   matched="$(jq -c --arg sha "$ACCEPTED_SHA" '[.workflow_runs[] | select(.head_sha==$sha)] | sort_by(.run_number) | last // empty' <<< "$runs")"
   [[ -n "$matched" && "$(jq -r '.status' <<<"$matched")" == completed && "$(jq -r '.conclusion' <<<"$matched")" == success ]] || fail 'exact-staging Full Admission not PASS'
@@ -233,6 +257,8 @@ if [[ "$mode" == preflight ]]; then
   echo 'PASS: source, immutable prerelease evidence and required credential names are present'
   if [[ "$stable_policy" == 1 ]]; then
     echo 'PASS: verified stable main publisher and signed RC digest with approved Docs-only production policy; no host mutation in preflight'
+  elif [[ "$production_request" == 1 ]]; then
+    echo 'PASS: explicit production target preflight; no host mutation performed'
   elif [[ "$auto_stage" == 1 ]]; then
     echo 'PASS: standing Docs UAT policy, rights and exact admission/publication gates verified; no host mutation performed'
   else
@@ -283,7 +309,9 @@ done
 echo 'PASS: immutable signed image, SPDX SBOM and SLSA provenance attestations verified'
 cleanup_trust
 trap - EXIT
-if [[ "$auto_stage" == 1 ]]; then
+if [[ "$production_request" == 1 ]]; then
+  bash scripts/release/promote-stable.sh preflight
+elif [[ "$auto_stage" == 1 ]]; then
   verify_standing_uat_policy
   bash scripts/release/publish-candidate.sh rights
   [[ "$(curl -fsS "${headers[@]}" "$api/git/ref/heads/kaori/staging" | jq -r '.object.sha')" == "$ACCEPTED_SHA" ]] ||
@@ -338,7 +366,7 @@ scp "${scp_opts[@]}" -r deploy/server "$target:$remote_release/"
   printf 'artifact_version=%q\nstable_policy=%q\n' "$RC_TAG" "$stable_policy"
   printf 'compose_project=kaori-docs\nstate_dir=/var/lib/kaori-docs/deploy-state\n'
   printf 'attach_existing_edge=%q\n' "${KAORI_DOCS_ATTACH_EXISTING_EDGE:-0}"
-  printf 'auto_policy=%q\nauto_stage=%q\n' "$auto_policy" "$auto_stage"
+  printf 'auto_policy=%q\nauto_stage=%q\n' "$auto_policy" "$([[ "$production_request" == 1 ]] && printf 1 || printf '%s' "$auto_stage")"
   cat <<'REMOTE_DEPLOY'
 docker_config="$(mktemp -d)"
 chmod 700 "$docker_config"
@@ -416,6 +444,8 @@ REMOTE_DEPLOY
 } | ssh "${ssh_opts[@]}" "$target" 'bash -se'
 if [[ "$stable_policy" == 1 ]]; then
   printf 'PASS: approved Docs stable %s deployed from main %s with same signed RC digest %s, and existing public edge reconciled.\n' "$KAORI_DOCS_STABLE_TAG" "$KAORI_DOCS_MAIN_SHA" "$digest"
+elif [[ "$production_request" == 1 ]]; then
+  printf 'PASS: accepted Docs production digest %s verified; stable metadata not yet published.\n' "$digest"
 elif [[ "${KAORI_DOCS_ATTACH_EXISTING_EDGE:-0}" == 1 ]]; then
   printf 'PASS: accepted Docs digest %s deployed and existing Docs edge reconciled; human visual acceptance PENDING.\n' "$digest"
 else

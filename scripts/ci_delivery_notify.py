@@ -17,6 +17,7 @@ WORKFLOWS = {
     "quality.yml": "Full Admission",
     "publish-staging-image.yml": "Release Candidate",
     "deploy-staging-host.yml": "Release Deployment",
+    "release-production.yml": "Production Release",
 }
 OBSERVER = "telegram-github-actions.yml"
 FAILURES = {"failure", "timed_out", "action_required", "startup_failure"}
@@ -124,6 +125,14 @@ def classify(path, run, jobs, *, pull=None, release=None):
         if path == "developer-check.yml":
             return ("CANDIDATE_BLOCKED", "Ready PR Developer Check", "Do not test yet", "Repair the failed gate and rerun Developer Check.")
         return ("PROMOTION_BLOCKED", "Promotion Validation", "Do not promote", "Keep main unchanged and repair promotion validation.")
+    if path == "release-production.yml":
+        if branch != "main" or event != "workflow_dispatch":
+            return None
+        if failed or jobs.get("Validate Explicit Release Request") != "success" or jobs.get("Release Accepted Artifact to Production") != "success":
+            return ("STABLE_RELEASE_FAILED", "Production Release", "Do not declare stable delivery; inspect actual target and release state", "Inspect the first failed gate and committed target receipt.")
+        if release:
+            return ("STABLE_RELEASE_COMPLETE", "Production Release", "Accepted digest reconciled and stable release published", "Review the production receipt and release record.")
+        return ("DELIVERY_INCOMPLETE", "Production Release", "Stable identity unresolved", "Inspect the verified target and official release record.")
     if path == "quality.yml" and branch in {"main", "kaori/staging"} and event in {"push", "workflow_dispatch"}:
         stage = "Staging Admission" if branch == "kaori/staging" else "Post-promotion Admission"
         stable_job = jobs.get("Publish Accepted Stable Release")
@@ -207,6 +216,9 @@ def release_identity(run, path, jobs):
     elif path == "deploy-staging-host.yml":
         if jobs.get("Deploy Release Candidate") != "success":
             return None
+    elif path == "release-production.yml":
+        if not stable or jobs.get("Release Accepted Artifact to Production") != "success":
+            return None
     else:
         return None
     pattern = STABLE if stable else RC
@@ -223,6 +235,8 @@ def release_identity(run, path, jobs):
     body = str(release.get("body", ""))
     source_label = "Stable main source SHA: " if stable else "Staging source SHA: "
     if source_label + run["head_sha"] not in body.splitlines():
+        return None
+    if path == "release-production.yml" and ("Production target reconciliation and shared-edge verification: PASS" not in body.splitlines() or "Stable publication workflow run: " + str(run["id"]) not in body.splitlines()):
         return None
     digest_matches = re.findall(r"(?m)^(?:- )?Immutable digest: (sha256:[a-f0-9]{64})\r?$", body)
     if len(digest_matches) != 1:
@@ -341,6 +355,8 @@ def observe():
             elif path == "deploy-staging-host.yml" and ((run["event"] == "push" and branch == "kaori/uat-request") or (run["event"] == "workflow_dispatch" and branch == "kaori/staging")):
                 authority = "kaori/staging"
             elif path == "deploy-staging-host.yml" and branch == "main" and run["event"] in {"workflow_dispatch", "workflow_run"}:
+                authority = "main"
+            elif path == "release-production.yml" and branch == "main" and run["event"] == "workflow_dispatch":
                 authority = "main"
             else:
                 continue
