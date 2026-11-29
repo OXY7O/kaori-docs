@@ -108,7 +108,7 @@ test('Docs release jobs bind native approval environments before mutation', () =
   );
 });
 
-test('opt-in staging publisher is admitted and rights-gated without an automatic host mutation', () => {
+test('opt-in staging publisher and separate deployer are admitted and rights-gated', () => {
   const quality = workflow('quality');
   const publisher = job(quality, 'staging-rc-publish');
   const source = readFileSync('scripts/release/publish-candidate.sh', 'utf8');
@@ -116,7 +116,18 @@ test('opt-in staging publisher is admitted and rights-gated without an automatic
   const stable = readFileSync('scripts/release/promote-stable.sh', 'utf8');
 
   assert.match(publisher, /name: Publish Accepted Staging RC \(Opt-in\)/);
-  assert.match(publisher, /KAORI_DOCS_AUTO_STAGING_ENABLED == 'true'/);
+  const activation = job(quality, 'staging-release-activation');
+  const deployer = job(quality, 'staging-rc-deploy');
+  assert.match(activation, /KAORI_DOCS_AUTO_STAGING_ENABLED/);
+  assert.match(activation, /environment:\n      name: staging/);
+  assert.match(publisher, /needs\.staging-release-activation\.outputs\.enabled == 'true'/);
+  assert.match(deployer, /needs\.staging-rc-publish\.result == 'success'/);
+  assert.match(deployer, /needs\.staging-rc-publish\.outputs\.tag != ''/);
+  assert.match(deployer, /environment:\n      name: staging/);
+  assert.match(deployer, /group: kaori-docs-release-deploy/);
+  assert.match(deployer, /scripts\/release\/deploy-release\.sh preflight/);
+  assert.match(deployer, /scripts\/release\/deploy-release\.sh deploy/);
+  assert.doesNotMatch(deployer, /contents: write|id-token: write/);
   assert.match(publisher, /github\.event_name == 'push'/);
   assert.match(publisher, /github\.ref == 'refs\/heads\/kaori\/staging'/);
   assert.match(publisher, /needs\.admission-evidence\.result == 'success'/);
@@ -142,6 +153,11 @@ test('opt-in staging publisher is admitted and rights-gated without an automatic
   assert.match(source, /quality\.yml@refs\/heads\/kaori\/staging/);
   assert.match(source, /KAORI_DOCS_RC_APPROVED:\$sha:\$tag/);
   assert.match(deploy, /quality\.yml@refs\/heads\/kaori\/staging/);
+  assert.match(deploy, /KAORI_DOCS_STAGING_UAT_GO:STANDING/);
+  assert.match(deploy, /KAORI_DOCS_STAGING_UAT_REVOKED:STANDING/);
+  assert.match(deploy, /automatic deployment requires all exact-attempt/);
+  assert.match(deploy, /standing swap requires committed rollback baseline/);
+  assert.match(deploy, /rollback image not locally available/);
   assert.match(deploy, /KAORI_DOCS_DEPLOY_APPROVED:\$ACCEPTED_SHA:\$RC_TAG:\$digest/);
   // The same accepted RC must remain usable for stable same-digest promotion.
   // Both consumers verify signatures under the identical exact signer set.
