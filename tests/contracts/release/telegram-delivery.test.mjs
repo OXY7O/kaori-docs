@@ -20,6 +20,7 @@ test('delivery observer uses only protected default-branch authority', () => {
     'quality',
     'publish-staging-image',
     'deploy-staging-host',
+    'release-production',
     'community-fork-check',
   ]) {
     const workflow = readFileSync(`.github/workflows/${name}.yml`, 'utf8');
