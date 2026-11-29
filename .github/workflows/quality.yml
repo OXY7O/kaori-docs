@@ -155,6 +155,9 @@ jobs:
       - name: Install locked dependencies
         if: ${{ needs.validation-profile.outputs.reuse != 'true' }}
         run: npm ci --no-audit --no-fund
+      - name: Verify delivery notification contracts
+        if: ${{ needs.validation-profile.outputs.reuse != 'true' }}
+        run: node --test tests/contracts/release/telegram-delivery.test.mjs
       - name: Check formatting
         if: ${{ needs.validation-profile.outputs.reuse != 'true' }}
         run: npm run check-format
