@@ -43,8 +43,17 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(n.classify("quality.yml", run(), PUBLISHED, release=IDENTITY)[0], "RC_PUBLISHED")
         self.assertEqual(n.classify("quality.yml", run(head_branch="main"), GATES)[0], "DELIVERY_COMPLETE")
         self.assertEqual(n.classify("quality.yml", run(), {})[0], "DELIVERY_FAILED")
-        self.assertEqual(n.classify("quality.yml", run(conclusion="failure"), PUBLISHED)[0], "RC_PUBLICATION_FAILED")
+        self.assertEqual(n.classify("quality.yml", run(conclusion="failure"), PUBLISHED | {"Publish Accepted Staging RC (Opt-in)": "failure"})[0], "RC_PUBLICATION_FAILED")
         self.assertEqual(n.classify("quality.yml", run(), GATES | {"Admission Evidence": "failure"})[0], "DELIVERY_FAILED")
+
+    def test_composite_staging_delivery_requires_actual_deployment(self):
+        published = PUBLISHED | {"Staging Release Activation": "success"}
+        deployed = published | {"Deploy Accepted Staging RC": "success"}
+        self.assertEqual(n.classify("quality.yml", run(), deployed, release=IDENTITY)[0], "UAT_REQUIRED")
+        self.assertEqual(n.classify("quality.yml", run(), deployed)[0], "DELIVERY_INCOMPLETE")
+        self.assertEqual(n.classify("quality.yml", run(), published | {"Deploy Accepted Staging RC": "skipped"}, release=IDENTITY)[0], "DELIVERY_INCOMPLETE")
+        self.assertEqual(n.classify("quality.yml", run(conclusion="failure"), published | {"Deploy Accepted Staging RC": "failure"}, release=IDENTITY)[0], "RC_DEPLOYMENT_FAILED")
+        self.assertEqual(n.classify("quality.yml", run(), DISABLED | {"Staging Release Activation": "success", "Deploy Accepted Staging RC": "skipped"})[0], "ADMISSION_PASSED")
 
     def test_actual_github_run_names_keep_canonical_path_authority(self):
         staging = run(name="Full Admission · kaori/staging · " + "a" * 40)
