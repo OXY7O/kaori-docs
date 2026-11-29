@@ -33,14 +33,15 @@ KAORI_DOCS_RC_PUBLIC_SWAP_APPROVED:<source-SHA>:<RC-tag>:<sha256-digest>
 
 The second marker is mandatory because the previous issue #14 approval authorized **private-only staging**, not replacement of the publicly served image. Never reinterpret that earlier comment as permission for public substitution.
 
-**Stable** publication occurs only after actual UAT, explicit Human Acceptance, reviewed promotion PR to `main`, main Full Admission and the issue #39 approved stable manifest. The accepted stable release reuses the **same verified immutable RC image digest** (no rebuild). Stable deployment uses the existing issue #40 policy and exact acceptance evidence. An RC visible at `docs.kaori.cloud` remains an RC; it is never implicitly promoted to stable.
+**Stable** publication occurs only after actual UAT, explicit Human Acceptance, reviewed promotion PR to `main`, main Full Admission and the issue #39 approved stable manifest. The accepted stable release reuses the **same verified immutable RC image digest** (no rebuild). The explicit Production Release (#178) verifies/reconciles the target before stable metadata publication. The runtime receipt retains the immutable RC build identity. Manual stable recovery retains existing issue #40 per-digest approval. An RC visible at `docs.kaori.cloud` remains an RC; it is never implicitly promoted to stable.
 
 ## Operational selection
 
 The existing canonical `Release Deployment` workflow offers an explicit `candidate_tag` for RC or `stable_tag` for a governed main stable release.
 
 - For RC: dispatch from `kaori/staging`, supply the signed `vX.Y.Z-rc.N`, issue #14 **public swap** approval URL, leave `stable_tag` blank, `publish_existing_edge=true`.
-- For stable: use the separately admitted main-stable release workflow/trigger and its issue #40 approval. Do not supply an RC tag as a stable tag.
+- For normal stable release: dispatch Production Release on protected main with accepted RC, stable tag, reviewed promotion PR and issue #39 approval; production Environment approval remains required.
+- For already published stable recovery only: dispatch Release Deployment on main with stable tag and exact issue #40 approval. Do not supply an RC tag as a stable tag.
 
 The workflow validates the current release's SHA, GitHub Release and immutable digest, explicit authorization, source admission, exact registry metadata, Cosign image signature and SPDX/SLSA attestations, then SSH host trust **before** host mutation. Existing shared-edge registration is preflighted; if absent/unhealthy, **fail closed** rather than creating it. Do not use unreviewed direct Docker commands to bypass the adapter.
 
@@ -120,15 +121,21 @@ feature-flagged protected staging `quality.yml` publisher (issue #102).
 The same existing `deploy-release.sh` verifies the **exact expected
 Cosign workflow certificate identity and SPDX/SLSA attestations** at the
 immutable OCI digest. Adding the quality-workflow signer identity does
-not authorize an RC deployment: a unique issue #14 source/tag/digest
-public-swap approval is still required, followed by existing host/edge
-and rollback checks.
+not alone authorize an RC deployment: manual requests still require unique
+issue #14 source/tag/digest public-swap approval; canonical automated staging
+requires the separate #177 standing policy and exact current admission.
+Both retain existing host/edge and rollback checks.
 
-Issue #102 **does not enable auto host deployment**. `kaori/uat-request`
-or governed manual release deployment remains the only RC replacement
-signal. Never infer a new source/tag/digest swap permission from a
-successful RC publication or the `KAORI_DOCS_AUTO_STAGING_ENABLED` flag.
-Public single-slot UAT and eventual production approval remain separate.
+Issue #177 adds a protected staging-only automatic deployer after all six
+admission jobs and the exact signed RC publication job succeed. The staging
+Environment flag `KAORI_DOCS_AUTO_STAGING_ENABLED=true` is necessary but
+not sufficient: #74 standing rights and a unique, unedited owner comment in
+#177 containing `KAORI_DOCS_STAGING_UAT_GO:STANDING` are checked before
+mutation; `KAORI_DOCS_STAGING_UAT_REVOKED:STANDING` by owner/reviewer blocks.
+The current committed digest must be healthy and locally recoverable before
+any replacement. Existing `kaori/uat-request` and manual recovery retain
+per-digest approval. Public single-slot UAT and production approval remain
+separate.
 
 ## Single previous-release rollback
 
@@ -152,7 +159,7 @@ After explicit acceptance, promote using `kaori/staging → main`, verify the sa
 
 ## GitHub Environment deployment approval — Docs #96
 
-The existing signed RC publisher uses GitHub Environment `staging`. The accepted stable publisher on `main` uses `production`. The single-slot Docs deployment job selects `staging` for signed RC/UAT requests and `production` for approved stable-main publication or explicit main stable dispatch. This is an authorization boundary, not a new host, proxy, port or Compose project. Existing issue #13, #14, #39 and #40 approval references, SHA/digest, Cosign, Trivy, SPDX/SLSA, rollback and shared-edge checks remain mandatory.
+The existing signed RC publisher uses GitHub Environment `staging`. The accepted stable publisher on `main` uses `production`. The single-slot Docs deployment job selects `staging` for signed RC/UAT requests and `production` for explicit main stable recovery dispatch. This is an authorization boundary, not a new host, proxy, port or Compose project. Existing issue #13, #14, #39 and #40 approval references, SHA/digest, Cosign, Trivy, SPDX/SLSA, rollback and shared-edge checks remain mandatory.
 
 **Administrator configuration:** In GitHub repository Settings → Environments, restrict `staging` to `kaori/staging`, `kaori/rc-request` and `kaori/uat-request`. Restrict `production` to `main` only; require independent `donibawono` approval, prevent self-review and disable administrator bypass. Check scoped credentials and variables without exposing values. The GitHub connector cannot verify or change these protection rules, so production activation remains HOLD until the administrator confirms them.
 
@@ -160,18 +167,93 @@ The existing signed RC publisher uses GitHub Environment `staging`. The accepted
 
 Docs first-main broad promotion [#95](https://github.com/OXY7O/kaori-docs/pull/95), public content publication, live DNS/TLS changes and automatic production deployment remain outside this issue.
 
-## GitHub Environment credential and SSH preflight (read-only) — #108
+## Retired one-time Environment credential preflight — #108 / #123
 
-The existing `.github/workflows/environment-credential-preflight.yml` reuses **the already configured** `staging`/`production` GitHub Environment variables and five encrypted secrets. It never provisions a VM, changes a server file, restarts Docker, deploys an image, publishes a tag or updates DNS. Runtime application configuration remains authoritative on the VM; there is **no GitHub `HOST_DEPLOY_ENV_FILE` setting or topology/slot-count mode**.
+The standalone GitHub Actions `Environment Credential Preflight` workflow
+was a **one-time read-only diagnostic**, and has been retired under [Docs #123](https://github.com/OXY7O/kaori-docs/issues/123), following the approved [Website #260](https://github.com/OXY7O/kaori-website/issues/260) cleanup pattern.
+Its GitHub Actions source `.github/workflows/environment-credential-preflight.yml`
+is no longer an active release workflow after the reviewed changes reach the
+protected branch. **Historical runs remain audit evidence**; deleting the YAML
+does not necessarily remove the old Actions sidebar entry.
 
-The first approved protected-staging merge of this workflow runs a **staging-only** preflight once (file-change-scoped push). Later runs are explicit CLI dispatches:
+- [Staging preflight #44943864676](https://github.com/OXY7O/kaori-docs/actions/runs/44943864676):
+  **COMPLETED/SUCCESS** after staging Environment binding.
+- [Production preflight #44949213342](https://github.com/OXY7O/kaori-docs/actions/runs/44949213342):
+  **COMPLETED/SUCCESS** after independent native GitHub `production`
+  Environment approval by `donibawono`.
+
+Those runs validated registry credential transport, pinned SSH identity, and
+the existing Docs deployment root/receipt/Docker access **without mutation**.
+They did **not** approve an image, deploy an RC, prove live browser acceptance,
+authorize rollback, demonstrate production deny/reject, or release stable Docs.
+Issue [#108](https://github.com/OXY7O/kaori-docs/issues/108) remains **OPEN**
+for its separate credential-isolation governance: repository-level secret
+fallback must not be removed until independently accepted proof and rollback
+readiness. The standalone `scripts/environment-credential-preflight.sh`
+remains available as historical read-only operator diagnostic code; it does
+not run automatically and may only be executed under separately authorized,
+safely provided Environment inputs.
+
+**Current continuing authority** is the existing `Developer Check`,
+`Full Admission`, `Release Candidate` and `Release Deployment` workflows,
+and their signed digest, Environment approval, pinned SSH, committed receipt,
+public-edge verification, rollback and Human Acceptance gates. The diagnostic
+retirement does not weaken those checks or request a production release.
+
+## Public analytics runtime configuration (issue #163)
+
+The deploy adapter prepares a dedicated `analytics-public` directory beneath
+the approved project state directory. The unprivileged NGINX container mounts
+only that directory read-only. Only
+`/.well-known/kaori-analytics/config.json` is served, with `Cache-Control: no-store`;
+other files under that path return 404. Never place private release receipts,
+credentials, tokens, logs or backups here. No analytics configuration is
+required to deploy: an empty directory means off. This does not modify
+the signed artifact or receipt.
+
+After the provider's operational acceptance (KAORI #5191), independently
+admitted candidate, privacy/retention review and explicit activation approval,
+an authorized deployment operator may atomically publish the public config
+on the canonical host. Keep isolated/local CI and previews disabled. Use the
+dedicated public UUID supplied under #163; do not reuse the other site's
+identifier. This is public configuration, not a GitHub Secret. If a GitHub
+Environment variable is used to pass the UUID to the operator, it must be
+environment-scoped and must not become a build argument. No workflow or
+Environment change is made by this source PR.
 
 ```bash
-gh workflow run environment-credential-preflight.yml -R OXY7O/kaori-docs --ref kaori/staging -f target_environment=staging
-# Only after reviewed main promotion and native production Environment reviewer approval:
-gh workflow run environment-credential-preflight.yml -R OXY7O/kaori-docs --ref main -f target_environment=production
+(
+set -euo pipefail
+dir=/var/lib/kaori-docs/deploy-state/analytics-public
+test -d "$dir" && test ! -L "$dir"
+read -r -p 'Approved public Website UUID: ' website_id
+[[ "$website_id" =~ ^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-4[a-fA-F0-9]{3}-[89aAbB][a-fA-F0-9]{3}-[a-fA-F0-9]{12}$ ]]
+read -r -p 'Enable analytics (true/false): ' enabled
+[[ "$enabled" == true || "$enabled" == false ]]
+tmp="$(mktemp "$dir/.config.XXXXXXXX")"
+trap 'rm -f -- "$tmp"' EXIT
+printf '{"schema":1,"enabled":%s,"hostname":"docs.kaori.cloud","trackerUrl":"https://analytics.kaori.cloud/script.js","websiteId":"%s"}\n' \
+  "$enabled" "$website_id" > "$tmp"
+chmod 0644 "$tmp"
+mv -T -- "$tmp" "$dir/config.json"
+trap - EXIT
+curl -fsS -D - https://docs.kaori.cloud/.well-known/kaori-analytics/config.json
+)
 ```
 
-The job fails closed on a wrong branch, absent credentials, mismatched registry/image prefix, unsafe deploy root, missing **pinned known_hosts**, rejected SSH key/passphrase, unreachable or untrusted VM, missing existing release receipt, or unavailable target Docker daemon. Registry login is stored only in a disposable hosted-runner config. Remote checks run as the configured SSH user and perform **existence/read-only inspections only**. Production requires a protected `main` branch and the actual GitHub `production` Environment review; a staging secret cannot be used to assert production readiness. No secret values or host files are printed.
+A disabled flag (or missing config) stops tracking without rebuilding,
+recreating or retagging the container. Fresh page loads fail closed;
+authorization of existing tabs expires within 60 seconds and revalidation
+must succeed before any further sends. Reload the browser to apply a changed
+Website ID. A previously loaded provider script does not mean data is sent.
+Visitor opt-out is immediate for subsequent sends. Do not enable until
+the footer notice and approved retention policy are accepted. Public config
+readback must match exactly, with JSON content type and no-store headers.
 
-A PASS proves credential transport and target access **at the time of the run**, not an accepted image digest, independent browser UAT, recovery, public-edge authority, or stable release. A failed check is an operational blocker; do not bypass it by switching to repository-level fallback secrets or running the normal deploy workflow as a test. Retain existing repository credentials until Environment-scoped preflight and required release checks are independently accepted.
+Use the existing Browser Quality and release checks: off/missing/invalid
+config, denied consent and privacy signals, mock pageviews and CTA events,
+provider outage, desktop/mobile/light/dark and accessibility. Validate a
+disposable property with synthetic traffic, then independently verify a real
+consented pageview and CTA in only the intended public property after the
+authorized RC publication. Capture sanitized aggregate evidence, never raw
+visitor records. Do not claim tracking success from HTTP 200 or CI alone.

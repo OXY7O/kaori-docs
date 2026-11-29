@@ -2,6 +2,90 @@
 
 This is the Docs-specific implementation of [KAORI Engineering Delivery](https://github.com/OXY7O/KAORI/blob/main/docs/engineering/KAORI_DELIVERY_WORKFLOW.md) and the [KAORI Website CI/CD contract](https://github.com/OXY7O/kaori-website/blob/main/docs/CI_CD.md). It does not alter Application or Website workflows.
 
+## Delivery notifications — #175
+
+The shared **GitHub Actions** Telegram topic is a best-effort operator surface,
+not admission, release, deployment or Human Acceptance authority. Reuse the
+existing KAORI bot and the live-verified [Website #329](https://github.com/OXY7O/kaori-website/issues/329)
+contract. The canonical Delivery Notifications observer runs on protected
+`main` using a hosted runner, read-only metadata access and pinned checkout.
+It does not run PR-controlled code or download PR artifacts. It cannot publish
+or deploy Docs.
+
+| Configuration                    | Scope                       |
+| -------------------------------- | --------------------------- |
+| TELEGRAM_BOT_TOKEN               | Organization Actions secret |
+| TELEGRAM_CHAT_ID                 | Organization Actions secret |
+| TELEGRAM_GITHUB_ACTIONS_TOPIC_ID | Organization Actions secret |
+| TELEGRAM_NOTIFICATIONS_ENABLED   | Actions variable            |
+
+Use the selected-repository organization configuration; a repository enable
+variable may override the organization default. Missing/disabled configuration
+skips safely. Do not print actual credentials or destination IDs.
+
+| Governed boundary                         | Notification outcome                          |
+| ----------------------------------------- | --------------------------------------------- |
+| Current Ready Developer Check / promotion | Actionable failure only                       |
+| Staging Full Admission                    | Admission PASS/failure; no deployment         |
+| Opt-in or approved RC publication         | RC published/failure; no deployment           |
+| Approved RC deployment                    | UAT required at event time, or failure        |
+| Main Full Admission                       | Source admission/failure, not a stable tag    |
+| Explicit production release               | Stable Release Complete or actionable failure |
+| Manual stable recovery                    | Deployment outcome, not inferred acceptance   |
+
+Docs admission includes Promotion Policy, Resolve Admission Evidence, Full
+Admission, Container Admission, Browser Quality Evidence and Admission
+Evidence. The existing exact-SHA evidence reuse and native release controls
+remain unchanged. The observer recognizes canonical request-branch triggers
+`kaori/rc-request` and `kaori/uat-request` only when their run SHA matches
+current staging; it distinguishes them from ordinary staging admission.
+With #177, the composite staging admission/publisher/deployer emits one
+consolidated delivery event. Publication alone is not deployment; UAT Required
+requires actual successful deployment and exact signed candidate identity.
+If automatic publication succeeds but deployment fails or is incomplete,
+report the blocked boundary instead of a successful UAT notification.
+Production Release (#178) is the only normal stable request. One
+consolidated Stable Release Complete requires successful request validation,
+production reconciliation/publication job and matching stable record with
+verified target evidence and exact run identity. Separate manual recovery
+reports its deployment outcome. Missing identity is incomplete evidence,
+not a success claim.
+
+The observer uses completed run metadata (including canonical run-name
+suffixes), current governed heads and exact run attempts. Draft, routine
+PR-success, cancelled and superseded events are silent. Messages identify
+the run's update timestamp (UTC), not current UAT state; retrospective UAT
+readiness requires checking current acceptance. Receipt artifacts retain
+only the source run/attempt for 30 days. One unnotified event per invocation
+is selected within a two-hour lookback. Deduplication is best effort, not
+exactly-once: delayed scheduling, backlog, outage or failed receipt upload
+can cause missed or repeated delivery. Telegram failure never changes
+admission or release outcomes.
+
+After source promotion, use the GitHub Actions UI on `main`: first run
+Delivery Notifications with `transport_test=true` for connectivity only;
+then leave it false to observe actual delivery. Verify the intended topic
+and exact source run/attempt receipt. Schedule is every five minutes subject
+to GitHub scheduling delays. Observe natural failures during normal
+operation; do not deliberately fail governed pipelines or publish a release
+for notification testing. Existing Developer Check and fresh Full Admission
+execute the notification contracts; verified reuse remains bound to the
+existing source-tree and validation-authority policy.
+
+## Protected automatic staging delivery — #177
+
+When the existing `KAORI_DOCS_AUTO_STAGING_ENABLED` variable is true in
+the staging Environment, exact protected staging Full Admission can select
+a signed RC and deploy that same digest to the already approved one-slot
+Docs runtime. Activation is resolved on the Environment-bound runner;
+the secure default is disabled. All six admission jobs must pass before
+publication. The deployer independently revalidates the current run attempt,
+publication job, exact source and tag, immutable signature/attestations,
+#74 publication rights, #177 standing swap authority and current healthy
+rollback baseline. Missing or revoked authority blocks before host mutation.
+The old manual RC/approved request branches remain supported. No main push,
+PR, arbitrary Release, or RC publication authorizes stable production.
+
 ## Runner eligibility (hosted admission candidate #80; verify actual runs)
 
 | Workflow                                             | Runner selector                | Authority                           |
@@ -11,7 +95,7 @@ This is the Docs-specific implementation of [KAORI Engineering Delivery](https:/
 | Full Admission: promotion policy and evidence lookup | `ubuntu-24.04` (GitHub-hosted) | Source validation / evidence reuse  |
 | Full Admission: static, container, and browser       | `ubuntu-24.04` (GitHub-hosted) | Exact source SHA and executed gates |
 | Full Admission: admission evidence                   | `ubuntu-24.04` (GitHub-hosted) | Immutable acceptance evidence       |
-| Full Admission: stable publication                   | `platform-ci` (self-hosted)    | Privileged, separately authorized   |
+| Production Release: stable delivery                  | `platform-ci` (self-hosted)    | Privileged, separately authorized   |
 | Release Candidate                                    | `platform-ci` (self-hosted)    | Separate approved release workflow  |
 | Release Deployment                                   | `kaori-ci` (self-hosted)       | Approved release / SSH trust        |
 
@@ -68,6 +152,25 @@ For the hosted admission candidate under #80, the pinned Playwright container ru
 The four canonical workflow names remain **Developer Check**, **Full Admission**, **Release Candidate** (#13), **Release Deployment** (#14). The #13 publisher authority and activation conditions are documented in [Immutable Release Candidate](RELEASE_CANDIDATE.md). The latter two must not be replaced with push-to-deploy scripts. Release Candidate requires separate repository-scoped registry metadata/secrets (#10), exact admitted SHA, signature, digest, vulnerability scan, SPDX SBOM and provenance. Release Deployment requires that accepted immutable candidate, manual approval, pinned SSH host identity, isolated `/opt/kaori-docs` runtime, health and verified rollback. Public `docs.kaori.cloud` DNS/TLS/shared-edge registration is separately authorized.
 
 CI PASS on either hosted or self-hosted staging runners is **not staging VPS UAT**, browser Human Acceptance, stable main promotion or deployment verification.
+
+## Retired one-time Environment credential diagnostic (#123)
+
+The former `environment-credential-preflight.yml` workflow has been retired
+after successful protected `staging` [run #44943864676](https://github.com/OXY7O/kaori-docs/actions/runs/44943864676)
+and independently reviewed protected `production` [run #44949213342](https://github.com/OXY7O/kaori-docs/actions/runs/44949213342).
+Both verified registry login, pinned SSH and the existing prepared target/receipt
+**read-only**. Their historical logs and approval remain audit evidence, not
+current CI or release gating. The diagnostic shell
+`scripts/environment-credential-preflight.sh` is retained for explicitly
+authorized troubleshooting, not an active GitHub Actions workflow.
+
+The four enduring workflows above still enforce source admission and
+signed release/deployment safety independently. Do not remove existing
+repository-secret fallback or claim credential isolation fully complete:
+[Docs #108](https://github.com/OXY7O/kaori-docs/issues/108) remains open
+for separate deny/reject, scoped-secret retirement and associated acceptance.
+No release, image publication, deployment or runtime mutation results from
+retiring the diagnostic.
 
 ## Gate failure/recovery
 
