@@ -33,14 +33,15 @@ KAORI_DOCS_RC_PUBLIC_SWAP_APPROVED:<source-SHA>:<RC-tag>:<sha256-digest>
 
 The second marker is mandatory because the previous issue #14 approval authorized **private-only staging**, not replacement of the publicly served image. Never reinterpret that earlier comment as permission for public substitution.
 
-**Stable** publication occurs only after actual UAT, explicit Human Acceptance, reviewed promotion PR to `main`, main Full Admission and the issue #39 approved stable manifest. The accepted stable release reuses the **same verified immutable RC image digest** (no rebuild). Stable deployment uses the existing issue #40 policy and exact acceptance evidence. An RC visible at `docs.kaori.cloud` remains an RC; it is never implicitly promoted to stable.
+**Stable** publication occurs only after actual UAT, explicit Human Acceptance, reviewed promotion PR to `main`, main Full Admission and the issue #39 approved stable manifest. The accepted stable release reuses the **same verified immutable RC image digest** (no rebuild). The explicit Production Release (#178) verifies/reconciles the target before stable metadata publication. The runtime receipt retains the immutable RC build identity. Manual stable recovery retains existing issue #40 per-digest approval. An RC visible at `docs.kaori.cloud` remains an RC; it is never implicitly promoted to stable.
 
 ## Operational selection
 
 The existing canonical `Release Deployment` workflow offers an explicit `candidate_tag` for RC or `stable_tag` for a governed main stable release.
 
 - For RC: dispatch from `kaori/staging`, supply the signed `vX.Y.Z-rc.N`, issue #14 **public swap** approval URL, leave `stable_tag` blank, `publish_existing_edge=true`.
-- For stable: use the separately admitted main-stable release workflow/trigger and its issue #40 approval. Do not supply an RC tag as a stable tag.
+- For normal stable release: dispatch Production Release on protected main with accepted RC, stable tag, reviewed promotion PR and issue #39 approval; production Environment approval remains required.
+- For already published stable recovery only: dispatch Release Deployment on main with stable tag and exact issue #40 approval. Do not supply an RC tag as a stable tag.
 
 The workflow validates the current release's SHA, GitHub Release and immutable digest, explicit authorization, source admission, exact registry metadata, Cosign image signature and SPDX/SLSA attestations, then SSH host trust **before** host mutation. Existing shared-edge registration is preflighted; if absent/unhealthy, **fail closed** rather than creating it. Do not use unreviewed direct Docker commands to bypass the adapter.
 
@@ -158,7 +159,7 @@ After explicit acceptance, promote using `kaori/staging → main`, verify the sa
 
 ## GitHub Environment deployment approval — Docs #96
 
-The existing signed RC publisher uses GitHub Environment `staging`. The accepted stable publisher on `main` uses `production`. The single-slot Docs deployment job selects `staging` for signed RC/UAT requests and `production` for approved stable-main publication or explicit main stable dispatch. This is an authorization boundary, not a new host, proxy, port or Compose project. Existing issue #13, #14, #39 and #40 approval references, SHA/digest, Cosign, Trivy, SPDX/SLSA, rollback and shared-edge checks remain mandatory.
+The existing signed RC publisher uses GitHub Environment `staging`. The accepted stable publisher on `main` uses `production`. The single-slot Docs deployment job selects `staging` for signed RC/UAT requests and `production` for explicit main stable recovery dispatch. This is an authorization boundary, not a new host, proxy, port or Compose project. Existing issue #13, #14, #39 and #40 approval references, SHA/digest, Cosign, Trivy, SPDX/SLSA, rollback and shared-edge checks remain mandatory.
 
 **Administrator configuration:** In GitHub repository Settings → Environments, restrict `staging` to `kaori/staging`, `kaori/rc-request` and `kaori/uat-request`. Restrict `production` to `main` only; require independent `donibawono` approval, prevent self-review and disable administrator bypass. Check scoped credentials and variables without exposing values. The GitHub connector cannot verify or change these protection rules, so production activation remains HOLD until the administrator confirms them.
 
