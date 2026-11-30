@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import test from 'node:test';
+import {resolveCandidateArticles} from '../../../src/versioning/publication.ts';
 
 const workflow = (name) => readFileSync(`.github/workflows/${name}.yml`, 'utf8');
 
@@ -202,4 +206,68 @@ test('explicit production request verifies target before creating stable metadat
   assert.ok(reconciliation > -1 && publication > reconciliation);
   assert.match(deploy, /production target reconciliation requires canonical/);
   assert.match(deploy, /automatic stable handoff retired/);
+});
+
+test('candidate article manifest fails closed on unreviewed identity and draft scope', () => {
+  const root = mkdtempSync(join(tmpdir(), 'kaori-docs-candidate-'));
+  try {
+    mkdirSync(join(root, 'docs'));
+    mkdirSync(join(root, 'content', 'getting-started'), {recursive: true});
+    const path = 'getting-started/introduction.md';
+    const sha = 'a'.repeat(40);
+    const source = [
+      '---',
+      'id: introduction',
+      'slug: /getting-started/introduction',
+      'draft: false',
+      '---',
+      '',
+      '**Unreleased / not stable:** v0.3.0-rc.16 ' + sha,
+      '',
+    ].join('\n');
+    const digest = (text) => 'sha256:' + createHash('sha256').update(text).digest('hex');
+    const entry = {
+      path,
+      content_sha256: digest(source),
+      application_tag: 'v0.3.0-rc.16',
+      application_source_sha: sha,
+      application_image_digest: 'sha256:' + 'b'.repeat(64),
+      approval_url: 'https://github.com/OXY7O/kaori-docs/issues/150#issuecomment-1',
+      editorial_pr: 'https://github.com/OXY7O/kaori-docs/pull/1',
+      author: 'fixture-author',
+      reviewer: 'fixture-reviewer',
+      rights: 'approved-original-prose',
+      scope: 'source-reviewed-editorial',
+    };
+    const manifest = (articles) =>
+      writeFileSync(
+        join(root, 'docs', 'CANDIDATE_ARTICLES.json'),
+        JSON.stringify({schema_version: 1, articles}),
+      );
+    const article = (text) => writeFileSync(join(root, 'content', path), text);
+    manifest([]);
+    assert.deepEqual(resolveCandidateArticles(root), []);
+    article(source);
+    manifest([entry]);
+    assert.deepEqual(resolveCandidateArticles(root), [entry]);
+    for (const bad of [
+      {...entry, path: '../docs/private.md'},
+      {...entry, content_sha256: 'sha256:' + 'c'.repeat(64)},
+      {...entry, approval_url: ''},
+      {...entry, reviewer: entry.author},
+      {...entry, rights: 'pending'},
+      {...entry, scope: 'runtime-qualified'},
+    ]) {
+      manifest([bad]);
+      assert.throws(() => resolveCandidateArticles(root), /candidate publication gate/);
+    }
+    manifest([entry, entry]);
+    assert.throws(() => resolveCandidateArticles(root), /duplicate/);
+    const draft = source.replace('draft: false', 'draft: true');
+    article(draft);
+    manifest([{...entry, content_sha256: digest(draft)}]);
+    assert.throws(() => resolveCandidateArticles(root), /frontmatter/);
+  } finally {
+    rmSync(root, {recursive: true, force: true});
+  }
 });
