@@ -119,6 +119,14 @@ test('candidate manual exposes only admitted conceptual routes', async ({
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(overflow).toBeLessThanOrEqual(1);
+    const proseLinks = article.locator(
+      '.theme-doc-markdown :is(p, li, td, blockquote) a:not(.hash-link)',
+    );
+    expect(await proseLinks.count()).toBeGreaterThan(0);
+    const decorations = await proseLinks.evaluateAll((links) =>
+      links.map((link) => getComputedStyle(link).textDecorationLine),
+    );
+    expect(decorations.every((value) => value.includes('underline'))).toBe(true);
     const scan = await new AxeBuilder({page})
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
