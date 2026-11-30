@@ -115,4 +115,23 @@ The implementation owner #142 must **fail closed** on any missing or mismatched 
 
 The 19 historical tracked files and six in-flight domain chapters do not cover all **12 workspaces / 54 capabilities / 56 nested views** indexed under #130. Reports, Intelligence and Operations Center have in-flight drafts; Administration/Settings and provider/runtime-specific workflows still require additional coverage and source revalidation. Assign those to existing owning workstreams or bounded child issues before claiming a complete manual. A summary of unresolved content is not a substitute for actual tested user steps.
 
-**Decision:** all listed articles currently **HOLD**. No candidate inclusion, static-page exposure, signed Docs RC, production deployment, stable publication or human acceptance is authorized by this register.
+## First editorial batch — owner GO, admission pending
+
+The owner explicitly approved the six source-reviewed conceptual articles in
+[#150 acceptance](https://github.com/OXY7O/kaori-docs/issues/150#issuecomment-7266752854),
+limited to the exact source blobs recorded in the
+[screening evidence](https://github.com/OXY7O/kaori-docs/issues/150#issuecomment-7265478338).
+Editorial PRs #185 and #186 were independently approved by donibawono.
+Application RC.16 remains source-reviewed only, runtime UAT pending.
+
+The proposed [candidate manifest](CANDIDATE_ARTICLES.json) binds final article
+bytes, App identity, original prose rights, reviewer and approval reference.
+Only explicit route slugs and draft activation change the reviewed article
+bytes. RC.21 visual reading scale applies to the native shell; the original
+conceptual text diagrams remain intact for this first browser review.
+
+**Decision:** six named chapters have owner GO for candidate-only inclusion,
+subject to independent admission PR review and exact protected Full Admission.
+All other articles remain **HOLD**. No stable publication, runtime-qualified
+guide, search or human acceptance is authorized by this register. Signed RC
+delivery and actual browser UAT remain downstream.

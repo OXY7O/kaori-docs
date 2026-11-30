@@ -2,7 +2,8 @@
 id: governed-operational-workflows
 title: Governed Operational Workflows
 description: Separate visibility, authorization, orchestration, external execution, and auditable outcomes.
-draft: true
+slug: /core-concepts/governed-operational-workflows
+draft: false
 sidebar_position: 5
 ---
 

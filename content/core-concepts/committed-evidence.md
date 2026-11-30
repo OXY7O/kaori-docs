@@ -2,7 +2,8 @@
 id: committed-evidence
 title: Committed Evidence
 description: Interpret source provenance, observation time, freshness, scope and unavailable operational state.
-draft: true
+slug: /core-concepts/committed-evidence
+draft: false
 sidebar_position: 3
 ---
 

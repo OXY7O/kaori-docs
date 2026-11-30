@@ -2,7 +2,8 @@
 id: external-source-authority
 title: External Source Authority
 description: Distinguish an external provider's authoritative data and execution from KAORI's normalized operational context.
-draft: true
+slug: /core-concepts/external-source-authority
+draft: false
 sidebar_position: 2
 ---
 

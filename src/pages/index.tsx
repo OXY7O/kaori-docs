@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from '@docusaurus/Link';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import DocsIcon, {type DocsIconName} from '../components/DocsIcon';
@@ -81,6 +82,10 @@ const firstSteps: {
 ];
 
 export default function DocumentationHome(): React.JSX.Element {
+  const {siteConfig} = useDocusaurusContext();
+  const manualPath = String(siteConfig.customFields?.candidateManualPath ?? '');
+  const hasGettingStarted = siteConfig.customFields?.candidateHasGettingStarted === true;
+  const hasCoreConcepts = siteConfig.customFields?.candidateHasCoreConcepts === true;
   return (
     <Layout
       title="Documentation Home"
@@ -145,7 +150,7 @@ export default function DocumentationHome(): React.JSX.Element {
               <p>Versioned guides, release notes, and search appear after review.</p>
               <div
                 className="kaori-docs-home__preview"
-                aria-label="Documentation topics not yet published"
+                aria-label="Documentation publication status"
               >
                 <div>
                   <DocsIcon name="file-text" size={18} />
@@ -155,12 +160,12 @@ export default function DocumentationHome(): React.JSX.Element {
                 <div>
                   <DocsIcon name="box" size={18} />
                   <span>Core concepts</span>
-                  <small>In preparation</small>
+                  <small>{hasCoreConcepts ? 'RC review' : 'In preparation'}</small>
                 </div>
                 <div>
                   <DocsIcon name="book-open" size={18} />
                   <span>Getting started</span>
-                  <small>In preparation</small>
+                  <small>{hasGettingStarted ? 'RC review' : 'In preparation'}</small>
                 </div>
               </div>
             </aside>
@@ -181,6 +186,12 @@ export default function DocumentationHome(): React.JSX.Element {
               <p>
                 Learn the model, follow source authority, and verify context.{' '}
                 <Link to="/rc-review">Read the RC conceptual walkthrough</Link>.
+                {manualPath && (
+                  <>
+                    {' '}
+                    <Link to={manualPath}>Open the RC Manual</Link>.
+                  </>
+                )}
               </p>
             </div>
             <div className="kaori-docs-home__steps">
