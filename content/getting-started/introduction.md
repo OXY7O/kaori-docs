@@ -8,7 +8,7 @@ description: Learn how KAORI connects authoritative infrastructure sources, comm
 draft: true
 ---
 
-> **Editorial status:** This article is an unpublished review draft. It has no verified application-release applicability and must not appear in public documentation, navigation, or search.
+> **Unreleased / not stable:** This introduction explains KAORI's design principles for editorial review. Source reviewed against Application v0.3.0-rc.16; Application runtime UAT is pending. It does not establish supported features, permissions, deployment readiness, or stable release applicability.
 
 KAORI is an extensible **infrastructure operations platform** that brings visibility, operational context, analytics, reporting, and governance together across integrated infrastructure assets. It helps teams interpret information from multiple systems without replacing the tools that own that information.
 
@@ -122,6 +122,6 @@ These principles are version-neutral. Exact UI routes, supported providers, perm
 
 ## Continue exploring
 
-Return to the [Documentation Home](/) for the documentation catalog and orientation. Links to Getting Started follow-ups, Core Concepts, and other articles become available only after their content and applicable **KAORI application Major.Minor** release have been accepted.
+Return to the [Documentation Home](/) for the documentation catalog and orientation. Additional topics become available in the candidate manual only after individual editorial and publication review. Operational task guides require accepted runtime evidence; stable version-qualified documentation remains separately governed.
 
-**Editorial source:** KAORI Platform Direction. Product/release authority and source references are maintained in the internal Docs editorial register rather than presented as a publicly supported release claim.
+**Source authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6/docs/product/README.md), reviewed at the published [Application v0.3.0-rc.16](https://github.com/OXY7O/KAORI/releases/tag/v0.3.0-rc.16) source. The example and text diagram are conceptual original prose, not live operational evidence. The Application candidate is distinct from the Docs artifact RC.
