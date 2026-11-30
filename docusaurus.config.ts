@@ -1,6 +1,9 @@
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
-import {resolvePublishedApplicationDocs} from './src/versioning/publication';
+import {
+  resolveCandidateArticles,
+  resolvePublishedApplicationDocs,
+} from './src/versioning/publication';
 
 // The public build must never enable unverified application-version documentation.
 // Issue #2 permits native article review only in an explicitly opted-in local dev session.
@@ -16,6 +19,22 @@ const versionRoutePreview =
   editorialPreview && process.env.KAORI_DOCS_VERSION_ROUTE_PREVIEW === '1';
 const publishedApplicationDocs = resolvePublishedApplicationDocs();
 const publishedLines = publishedApplicationDocs.map((entry) => entry.line);
+const candidateArticles = resolveCandidateArticles();
+if (candidateArticles.length > 0 && publishedLines.length > 0) {
+  throw new Error(
+    'Docs #142: candidate and stable routing require lifecycle reconciliation',
+  );
+}
+const candidateDocsOptions: Preset.Options['docs'] =
+  candidateArticles.length === 0
+    ? false
+    : {
+        path: 'content',
+        routeBasePath: 'review',
+        sidebarPath: './sidebars.ts',
+        breadcrumbs: true,
+        include: candidateArticles.map((entry) => entry.path),
+      };
 
 const publishedDocsOptions: Preset.Options['docs'] =
   publishedLines.length === 0
@@ -90,8 +109,9 @@ const config: Config = {
                 sidebarPath: './sidebars.ts',
                 breadcrumbs: true,
               }
-            : publishedDocsOptions,
+            : candidateDocsOptions || publishedDocsOptions,
         blog: false,
+        sitemap: {ignorePatterns: ['/review/**']},
         theme: {customCss: './src/css/custom.css'},
       } satisfies Preset.Options,
     ],
@@ -108,6 +128,15 @@ const config: Config = {
       logo: {alt: 'KAORI logo', src: 'branding/kaori-logo.svg'},
       items: [
         {to: '/', label: 'Overview', position: 'left'},
+        ...(candidateArticles.length > 0 && !editorialPreview
+          ? [
+              {
+                to: '/review/' + candidateArticles[0].path.slice(0, -3),
+                label: 'RC Manual',
+                position: 'left' as const,
+              },
+            ]
+          : []),
         ...(publishedLines.length > 0
           ? [{type: 'docsVersionDropdown' as const, position: 'left' as const}]
           : []),

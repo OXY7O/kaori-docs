@@ -1,4 +1,6 @@
 import {expect, test} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import {resolveCandidateArticles} from '../../src/versioning/publication';
 
 test('no unverified application documentation version is public', async ({page}) => {
   test.skip(
@@ -24,7 +26,9 @@ test('opt-in native version route preview remains clearly unreleased', async ({p
   await expect(
     page.getByRole('heading', {level: 1, name: 'Introduction to KAORI'}),
   ).toBeVisible();
-  await expect(page.getByText('unpublished review draft')).toBeVisible();
+  await expect(
+    page.getByText(/unpublished review draft|Unreleased \/ not stable/),
+  ).toBeVisible();
   await expect(page.getByText(/Unreleased/i).first()).toBeVisible();
 });
 
@@ -43,4 +47,54 @@ test('footer identifies the immutable Docs build', async ({page}) => {
     return footer.scrollWidth <= footer.clientWidth + 1;
   });
   expect(fits).toBe(true);
+});
+
+test('candidate manual exposes only admitted conceptual routes', async ({
+  page,
+  request,
+}) => {
+  test.skip(process.env.KAORI_DOCS_EDITORIAL_PREVIEW === '1', 'Public static build only');
+  const articles = resolveCandidateArticles();
+  const allowed = new Set(articles.map((entry) => '/review/' + entry.path.slice(0, -3)));
+  await page.goto('/');
+  if (allowed.size > 0 && (page.viewportSize()?.width ?? 0) < 997) {
+    await page.getByRole('button', {name: 'Toggle navigation bar'}).click();
+  }
+  await expect(page.getByRole('link', {name: 'RC Manual', exact: true})).toHaveCount(
+    allowed.size > 0 ? 1 : 0,
+  );
+  for (const route of [
+    '/review/getting-started/introduction',
+    '/review/core-concepts/capabilities-providers-instances',
+    '/review/core-concepts/committed-evidence',
+    '/review/core-concepts/cross-domain-correlation',
+    '/review/core-concepts/external-source-authority',
+    '/review/core-concepts/governed-operational-workflows',
+    '/review/getting-started/installation-and-runtime-modes',
+    '/review/product-guides/registry-overview',
+    '/review/docs/CONTENT_SAFETY',
+    '/review/unknown',
+  ]) {
+    const response = await request.get(route);
+    expect(response.status(), route).toBe(allowed.has(route) ? 200 : 404);
+  }
+  const sitemap = await request.get('/sitemap.xml');
+  expect(await sitemap.text()).not.toContain('https://docs.kaori.cloud/review/');
+  for (const route of allowed) {
+    await page.goto(route);
+    const article = page.locator('article');
+    await expect(
+      article.getByText('Unreleased / not stable:', {exact: false}),
+    ).toBeVisible();
+    await expect(article.getByRole('heading', {level: 1})).toHaveCount(1);
+    await expect(page.getByRole('searchbox')).toHaveCount(0);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+    const scan = await new AxeBuilder({page})
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(scan.violations, JSON.stringify(scan.violations, null, 2)).toEqual([]);
+  }
 });
