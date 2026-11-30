@@ -1,4 +1,5 @@
-import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {existsSync, readFileSync, readdirSync, realpathSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 
 export type PublishedApplicationLine = {
@@ -153,4 +154,107 @@ export function resolvePublishedApplicationDocs(
     'unmapped historical version snapshots are forbidden',
   );
   return published;
+}
+
+export type CandidateArticle = {
+  path: string;
+  content_sha256: string;
+  application_tag: string;
+  application_source_sha: string;
+  application_image_digest: string;
+  approval_url: string;
+  editorial_pr: string;
+  author: string;
+  reviewer: string;
+  rights: 'approved-original-prose';
+  scope: 'source-reviewed-editorial';
+};
+
+function candidateGate(condition: boolean, description: string): void {
+  if (!condition) {
+    throw new Error('Docs #142 candidate publication gate: ' + description);
+  }
+}
+
+// Local schema and exact-byte verification are not independent GitHub rights
+// approval. Reviewers must verify the referenced authority before admission.
+// Only the initial conceptual scope is supported; operational articles require
+// a separately reviewed extension of this contract.
+export function resolveCandidateArticles(root: string = process.cwd()): CandidateArticle[] {
+  const raw = readJson(join(root, 'docs', 'CANDIDATE_ARTICLES.json'));
+  if (!isObject(raw) || raw.schema_version !== 1 || !Array.isArray(raw.articles)) {
+    throw new Error('Docs #142 candidate publication gate: invalid manifest');
+  }
+  const result: CandidateArticle[] = [];
+  const paths = new Set<string>();
+  for (const value of raw.articles) {
+    candidateGate(isObject(value), 'invalid article entry');
+    const entry = value as CandidateArticle;
+    candidateGate(
+      typeof entry.path === 'string' &&
+        /^(getting-started|core-concepts)\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(entry.path) &&
+        !paths.has(entry.path),
+      'unknown, duplicate or non-editorial article path',
+    );
+    candidateGate(
+      /^v\d+\.\d+\.\d+-rc\.[1-9]\d*$/.test(entry.application_tag) &&
+        shaPattern.test(entry.application_source_sha) &&
+        digestPattern.test(entry.application_image_digest) &&
+        digestPattern.test(entry.content_sha256),
+      'exact candidate and content identity required',
+    );
+    candidateGate(
+      /^https:\/\/github\.com\/OXY7O\/kaori-docs\/issues\/150#issuecomment-[1-9][0-9]*$/.test(
+        entry.approval_url,
+      ) &&
+        /^https:\/\/github\.com\/OXY7O\/kaori-docs\/pull\/[1-9][0-9]*$/.test(
+          entry.editorial_pr,
+        ) &&
+        /^[a-zA-Z0-9-]+$/.test(entry.author) &&
+        /^[a-zA-Z0-9-]+$/.test(entry.reviewer) &&
+        entry.author.toLowerCase() !== entry.reviewer.toLowerCase() &&
+        entry.rights === 'approved-original-prose' &&
+        entry.scope === 'source-reviewed-editorial',
+      'independent editorial and rights approval references required',
+    );
+    const file = join(root, 'content', entry.path);
+    candidateGate(existsSync(file) && statSync(file).isFile(), 'article missing');
+    candidateGate(
+      realpathSync(file) === join(realpathSync(join(root, 'content')), entry.path),
+      'article symlink forbidden',
+    );
+    const bytes = readFileSync(file);
+    candidateGate(
+      'sha256:' + createHash('sha256').update(bytes).digest('hex') === entry.content_sha256,
+      'article bytes differ from reviewed identity',
+    );
+    const source = bytes.toString('utf8');
+    const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(source)?.[1] ?? '';
+    const relative = entry.path.slice(0, -3);
+    const id = relative.split('/').at(-1);
+    candidateGate(
+      (frontmatter.match(/^draft:.*$/gm) ?? []).length === 1 &&
+        /^draft: false$/m.test(frontmatter) &&
+        frontmatter.split(/\r?\n/).filter((line) => line.startsWith('id:')).join('') ===
+          'id: ' + id &&
+        frontmatter.split(/\r?\n/).filter((line) => line.startsWith('slug:')).join('') ===
+          'slug: /' + relative &&
+        source.includes('**Unreleased / not stable:**') &&
+        source.includes(entry.application_tag) &&
+        source.includes(entry.application_source_sha),
+      'article frontmatter, explicit route or evidence notice mismatch',
+    );
+    if (result.length > 0) {
+      const first = result[0];
+      candidateGate(
+        entry.application_tag === first.application_tag &&
+          entry.application_source_sha === first.application_source_sha &&
+          entry.application_image_digest === first.application_image_digest,
+        'mixed Application candidate identities',
+      );
+    }
+    paths.add(entry.path);
+    result.push(entry);
+  }
+  return result;
 }
