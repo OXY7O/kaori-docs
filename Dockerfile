@@ -7,12 +7,13 @@ COPY docusaurus.config.ts sidebars.ts tsconfig.json .prettierrc.json ./
 COPY src ./src
 COPY static ./static
 COPY content ./content
-# Only the reviewed publication map enters this build stage from internal docs/.
+# Only reviewed publication manifests enter this build stage from internal docs/.
 # Native snapshot directories are empty until accepted application release.
 COPY versions.json ./
 COPY versioned_docs ./versioned_docs
 COPY versioned_sidebars ./versioned_sidebars
 COPY docs/PUBLISHED_VERSIONS.json ./docs/PUBLISHED_VERSIONS.json
+COPY docs/CANDIDATE_ARTICLES.json ./docs/CANDIDATE_ARTICLES.json
 ARG APP_VERSION
 ARG APP_BUILD_SHA
 ENV KAORI_DOCS_BUILD_VERSION=${APP_VERSION} \
