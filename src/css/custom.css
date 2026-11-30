@@ -1260,3 +1260,14 @@ html[data-theme='dark'] {
     padding: 0.5rem;
   }
 }
+
+/* Article prose links must be identifiable without relying on color (WCAG 1.4.1).
+   Preserve the existing Violet theme and leave navigation/heading anchors alone. */
+.theme-doc-markdown.markdown :is(p, li, td, blockquote) a:not(.hash-link) {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+  text-decoration-thickness: 0.08em;
+}
+.theme-doc-markdown.markdown :is(p, li, td, blockquote) a:not(.hash-link):hover {
+  text-decoration-thickness: 0.12em;
+}
