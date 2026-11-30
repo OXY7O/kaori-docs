@@ -103,6 +103,8 @@ identifiers belong in this draft.
 4. Review **Archive Storage** for verified profile-matching target evidence, not simply a reachable endpoint.
 5. Inspect related JobExecution in **Jobs** if separately authorized; Data Lifecycle does not operate a second worker ledger.
 
+The reviewed routes require `platform_operations.view_data_lifecycle` for the workspace and Preview, `platform_operations.manage_data_lifecycle` for policy saves, archive execution and re-verification, and `platform_operations.export_data_lifecycle` for archive download. View access alone does not authorize a mutation or export.
+
 The source declares nine registered archive adapters, but destructive source cleanup is separately admitted for each domain. Some are archive-only or manual-only; an enabled UI does not grant blanket deletion. Policy absence, paused state, an active conflicting execution, unverified archive or unknown storage must fail closed. **Reachable is not a verified archive**; a successful connection test does not prove retained data integrity or restore eligibility.
 
 <ArchiveFirstFlow />
@@ -139,5 +141,7 @@ Use sanitized evidence timestamps and scoped job references in support channels.
 Source authority: `app/platform_operations/README.md`, `app/platform_operations/jobs/README.md`, `app/platform_operations/data_lifecycle/README.md`, `app/common/workspace_navigation_catalog.py` and owning route permissions in Application `v0.3.0-rc.3@197a7f7e598c111592a8ae36388865cd3aacf541`.
 
 The original App RC.3 source review is retained. Infrastructure Automation navigation, Overview permissions, workspace read boundaries and source-only host enrollment were additionally reviewed against published App RC.16 at `b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6`: `app/infrastructure_automation/routes.py`, `app/infrastructure_automation/host_routes.py`, `app/platform_operations/overview/routes.py`, and the lifecycle workspace, committed-assets and host-enrollment architecture contracts.
+
+The Jobs, Data Lifecycle and Kubernetes Administration route files were also rechecked at RC.16 and are byte-identical to RC.3. The permission review includes separate job commands and lifecycle read, mutation and export routes.
 
 Published App RC.16 remains **UAT pending**; source-only review does not establish runtime qualification. This article requires independent source review, real role/cluster/job/archive/Secret and Infrastructure Automation positive and denied browser tests, license and sanitization checks, accepted Docs candidate applicability and Human Acceptance before publication. It remains `draft: true`, excluded from public Docs RC and stable `/v0.3/`.
