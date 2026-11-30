@@ -12,7 +12,7 @@ export function ReportsGenerationFlow() {
           {
             title: 'Exact asset and report contract',
             detail:
-            'One authorized cluster or Object Storage system; supported sections and format',
+              'One authorized cluster or Object Storage system; supported sections and format',
             icon: 'layers',
           },
         ],
@@ -71,7 +71,8 @@ export function ReportsReadinessFlow() {
         [
           {
             title: 'Reports workspaces',
-            detail: 'Use evidence to distinguish available, degraded or blocked operations',
+            detail:
+              'Use evidence to distinguish available, degraded or blocked operations',
             icon: 'layers',
           },
         ],
