@@ -10,11 +10,11 @@ This internal editorial register is **not** part of the Docusaurus public output
 - **Editorial owner:** KAORI Docs #2; Home #1 has operator visual acceptance as of 2026-11-03 but retains its separate release/UAT governance until evidence is complete.
 - **Product authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/main/docs/product/README.md) and approved Docs #2.
 - **Audience:** infrastructure operators, platform/reliability engineers, and operational governance readers.
-- **Release applicability:** **not assigned**. First intended line is KAORI App `v0.3` with native route `/v0.3/`, but `v0.3.0` remains a _target_, not proof of a stable accepted application release. Docs RC versions do not qualify application content.
+- **Stable release applicability:** **not assigned**. Source-reviewed conceptual candidate: App RC.16, runtime UAT pending. First intended line is KAORI App `v0.3` with native route `/v0.3/`, but `v0.3.0` remains a _target_, not proof of a stable accepted application release. Docs RC versions do not qualify application content.
 - **Article structure:** introduction → audience → capability/provider/instance → conceptual source-to-evidence flow → committed evidence → visibility versus authorization → links to actually published pages.
 - **Native article presentation:** Docusaurus own sidebar, breadcrumb, on-page TOC, accessible anchors, and previous/next navigation. The draft frontmatter carries a title, sidebar label, ordering, description, and `draft: true`; it does not create a custom router or a visible version assertion.
-- **Conceptual diagram:** text-first accessible flow; no real infrastructure state or claim of enabled providers.
-- **Developer preview:** explicitly run `KAORI_DOCS_EDITORIAL_PREVIEW=1 npm run dev` and inspect `/editorial-preview/getting-started/introduction`; normal builds/CI do not enable the plugin. The slug `/getting-started/introduction` is stable within either preview or a future accepted native `/vX.Y/` line, but no public version route exists yet.
+- **Conceptual diagram:** accessible text-first flow or reviewed labeled illustration; no real infrastructure state or claim of enabled providers.
+- **Developer preview:** explicitly run `KAORI_DOCS_EDITORIAL_PREVIEW=1 npm run dev` and inspect `/editorial-preview/getting-started/introduction`; normal builds enable native articles only through separately admitted publication mapping. The slug `/getting-started/introduction` is stable within either preview or a future accepted native `/vX.Y/` line, but no public version route exists yet.
 - **Article QA:** `KAORI_DOCS_EDITORIAL_PREVIEW=1 npm run test:browser` exercises the native sidebar/TOC, headings, keyboard, accessibility, responsive themes and screenshot. Execution/evidence remains pending until reported by a real environment.
 
 ## Article visual presentation — candidate standard
@@ -73,8 +73,8 @@ staging delivery after admission, followed by actual human browser review.
 
 ## Publication and validation gates
 
-- **Versioning contract (#15):** See [Version Routing](VERSION_ROUTING.md). The empty internal publication map keeps `Introduction` and all `current` drafts out of public output; the local-only `/v0.3/` routing experiment is not an accepted application release or publishable guide.
+- **Versioning contract (#15):** See [Version Routing](VERSION_ROUTING.md). The empty stable publication map keeps unaccepted snapshots out of stable output; #131/#150/#142 govern candidate-only inclusion separately; the local-only `/v0.3/` routing experiment is not an accepted application release or publishable guide.
 - **Current status:** unpublished review content. `draft: true` is retained and the `docs` plugin remains disabled in the current public build; only explicit local development can show an `editorial-preview` article. No product version selector, public article or search route is enabled by this draft.
 - **Verification:** perform locked-dependency formatting, TypeScript/build, public-scope assertions and relevant Developer Check on the **new exact head**. Previous successful checks on earlier commits are historical evidence only.
-- **Activation blockers:** accept native release mapping #15 and actual KAORI application stable release evidence; review the article against that exact release; remove the draft boundary only in a subsequent reviewed publication change; verify route, six viewports, two themes, keyboard/200% zoom, TOC/sidebar/a11y, index isolation, Full Admission, UAT, and Human Acceptance.
+- **Activation blockers:** for stable, accept #15 and actual stable Application evidence; for candidate-only editorial scope, require #131/#150 approval and #142 admission. Remove the draft boundary only in a separately reviewed publication change; verify route, six viewports, two themes, keyboard/200% zoom, TOC/sidebar/a11y, index isolation, Full Admission, UAT, and Human Acceptance.
 - **Operations:** Do not merge directly to `main`, deploy, revise DNS/edge, or claim stable Docs publication based on source review alone.
