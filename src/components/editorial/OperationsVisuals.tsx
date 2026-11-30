@@ -120,3 +120,48 @@ export function SecretProtectionFlow() {
     />
   );
 }
+
+export function InfrastructureAutomationFlow() {
+  return (
+    <ArticleFlow
+      topic="operations-infrastructure-automation"
+      title="Source, inventory and Plan evidence do not grant Run authority"
+      caption="Conceptual control-plane boundary. Source-only host registration and a current review Plan do not authorize remote execution or Kubernetes provisioning."
+      groups={[
+        [
+          {
+            title: 'Immutable source and profile',
+            detail: 'Ansible integration owns source and connection validation',
+            icon: 'file-text',
+          },
+          {
+            title: 'Committed inventory intent',
+            detail: 'Scoped host identity and role, not Kubernetes NodeInventory',
+            icon: 'database',
+          },
+        ],
+        [
+          {
+            title: 'Review preflight and Plan',
+            detail: 'Qualified evidence, currentness and explicit limitations',
+            icon: 'shield-check',
+          },
+        ],
+        [
+          {
+            title: 'Separate Run admission',
+            detail: 'Credential authority, trust, worker and change approval',
+            icon: 'shield-check',
+          },
+        ],
+        [
+          {
+            title: 'Independent outcome evidence',
+            detail: 'Conditional Jobs evidence and Kubernetes owner verification',
+            icon: 'network',
+          },
+        ],
+      ]}
+    />
+  );
+}

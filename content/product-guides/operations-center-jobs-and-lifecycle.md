@@ -1,33 +1,34 @@
 ---
 id: operations-center-jobs-and-lifecycle
 title: Operations Center Jobs and Data Lifecycle
-description: Inspect source-qualified jobs, archive evidence and protected Kubernetes administration.
+description: Inspect source-qualified jobs, infrastructure automation, archive evidence and protected Kubernetes administration.
 draft: true
 sidebar_position: 9
 ---
 
-import {JobLifecycleFlow, ArchiveFirstFlow, SecretProtectionFlow} from '../../src/components/editorial/OperationsVisuals';
+import {JobLifecycleFlow, ArchiveFirstFlow, SecretProtectionFlow, InfrastructureAutomationFlow} from '../../src/components/editorial/OperationsVisuals';
 
 > **Editorial status:** Unpublished draft for Docs #161.
 > Reviewed Application source does not prove runtime UAT, production availability or release acceptance.
 
 ## Purpose and boundaries
 
-**Operations Center** composes read-only operational posture from the canonical Jobs, Data Lifecycle and Kubernetes Administration domains. It is not another Celery scheduler, retention engine or Kubernetes provider. The owning domain controls every command, policy, execution record and permission.
+**Operations Center** composes read-only operational posture from the canonical Jobs, Infrastructure Automation, Data Lifecycle and Kubernetes Administration domains. It is not another Celery scheduler, retention engine or Kubernetes provider. The owning domain controls every command, policy, execution record and permission.
 
-The Application source declares four workspace capabilities:
+The Application source declares five workspace capabilities in App RC.16:
 
 - **Overview:** Permission-filtered summary, visible when at least one permitted Operations Center domain is available.
 - **Jobs:** JobExecution and worker/queue context; navigation requires `jobs.view`.
+- **Infrastructure Automation:** Committed Kubernetes Lifecycle source, preflight, review Plan, host assets and association evidence; navigation requires `integrations.manage`.
 - **Data Lifecycle:** Retention Policies, Archive History and Archive Storage; navigation requires `platform_operations.view_data_lifecycle`.
 - **Kubernetes Admin:** Protected Secret Reveal administration; navigation requires `kubernetes_secrets.manage_reveal`.
 
-Overview navigation can be admitted by any of `jobs.view`, `platform_operations.view_data_lifecycle` or `kubernetes_secrets.manage_reveal`. These are _navigation_ permissions; actual route/asset/action authorization must be verified independently. A hidden card does not imply a domain or its data is absent.
+Overview navigation can be admitted by any of `jobs.view`, `integrations.manage`, `platform_operations.view_data_lifecycle` or `kubernetes_secrets.manage_reveal`. These are _navigation_ permissions; actual route/asset/action authorization must be verified independently. A hidden card does not imply a domain or its data is absent.
 
 ## Task: inspect Operations Center Overview
 
 1. Open **Operations Center → Overview** using an authorized account.
-2. Review only the visible source-qualified Jobs, Data Lifecycle and Kubernetes Admin posture.
+2. Review only the visible source-qualified Jobs, Infrastructure Automation, Data Lifecycle and Kubernetes Admin posture.
 3. Inspect Jobs execution attention and persisted dispatch-policy attention separately. A failed policy may have no corresponding queued execution.
 4. Compare Data Lifecycle **Policies Enabled**, **Active Archives / Jobs** and **Failed · 24H**. An archive and its creating job are not two independent business operations.
 5. Follow the owning workspace to investigate warnings or blocked configuration.
@@ -51,6 +52,48 @@ Job controls have distinct permissions: `jobs.execute` for manual dispatch,
 cancellation requests. The registered definition may require additional domain
 permissions. A failed dispatch-evidence write does not authorize duplicate
 execution; inspect the committed JobExecution first.
+
+## Task: review Infrastructure Automation
+
+The App RC.16 source exposes **Operations Center → Infrastructure Automation**
+as the provider-neutral control plane. Its first profile is Kubernetes
+Lifecycle using Kubespray. Provider registration and immutable Git source
+validation belong to **Integrations → Orchestration → Configuration Automation
+→ Ansible**. Ansible executes; KAORI orchestrates; Git defines; Evidence proves.
+Neither the workspace nor a source connection authorizes execution.
+
+1. Open **Operations Center → Infrastructure Automation** with
+   `integrations.manage`.
+2. Select an exact Ansible connection. Review committed source validation,
+   preflight and review-only Plan currentness. The connection registry
+   defaults to five rows per page.
+3. Inspect canonical JobExecution history only with independent
+   `jobs.view`. Review committed host assets and Kubernetes associations
+   only with independent `inventory.view`.
+4. Distinguish pre-provision host identity and inventory assignment from
+   Kubernetes Cluster and NodeInventory observed by the owning Kubernetes
+   collector.
+5. Treat a source-only, stale or unqualified execution context as Blocked.
+   A current review Plan, inventory fingerprint or cluster association is
+   not Run authorization.
+
+<InfrastructureAutomationFlow />
+
+**Host registration boundary:** the pinned source also contains separate,
+permission-gated Register Host & Role, Edit and Retire Host routes for
+non-production host inventory intent. Both `integrations.manage` and
+`inventory.view` are required. These are committed inventory mutations,
+not read-only GET operations or remote host changes. Scope, revision,
+confirmation and CSRF checks remain source-owned. This guide does not
+authorize enrollment, modification or retirement.
+
+Provisioning, scale, upgrade, node maintenance and recovery are not
+qualified by this source review. Credential-use authority, independently
+verified SSH trust, worker and execution-environment admission, immutable
+inventory and Plan, approval, target lock and independent Kubernetes
+verification remain separate gates. A localhost facts pilot is not
+remote provisioning evidence. No remote commands or actual host
+identifiers belong in this draft.
 
 ## Task: interpret Data Lifecycle evidence
 
@@ -83,6 +126,7 @@ The legacy Settings Data Lifecycle route is redirect-only. The active retention 
 - **Overview unavailable:** Check the owning domain's permission, not just the sidebar.
 - **Job pending or failed:** Inspect canonical queue/worker and domain result without dispatching directly from HTTP.
 - **Unexpected execution count:** Check create-or-attach and deduplication before claiming a missing or duplicate job.
+- **Automation source or Plan blocked:** Review the selected connection, source evidence and independent execution prerequisites; never bypass a missing gate.
 - **Storage reachable but not verified:** Confirm checksum and manifest evidence for the currently configured archive profile.
 - **Retention blocked:** Check policy state, Preview, job concurrency, source-specific cleanup admission and history.
 - **Secret Reveal blocked:** Verify eligible cluster credential, global gate and namespace policy, not Secret contents.
@@ -94,4 +138,6 @@ Use sanitized evidence timestamps and scoped job references in support channels.
 
 Source authority: `app/platform_operations/README.md`, `app/platform_operations/jobs/README.md`, `app/platform_operations/data_lifecycle/README.md`, `app/common/workspace_navigation_catalog.py` and owning route permissions in Application `v0.3.0-rc.3@197a7f7e598c111592a8ae36388865cd3aacf541`.
 
-The published Application RC.3 is **UAT pending**. This article requires independent source review, real role/cluster/job/archive/Secret positive and denied browser tests, license and sanitization checks, accepted Docs candidate applicability and Human Acceptance before publication. It remains `draft: true`, excluded from public Docs RC and stable `/v0.3/`.
+The original App RC.3 source review is retained. Infrastructure Automation navigation, Overview permissions, workspace read boundaries and source-only host enrollment were additionally reviewed against published App RC.16 at `b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6`: `app/infrastructure_automation/routes.py`, `app/infrastructure_automation/host_routes.py`, `app/platform_operations/overview/routes.py`, and the lifecycle workspace, committed-assets and host-enrollment architecture contracts.
+
+Published App RC.16 remains **UAT pending**; source-only review does not establish runtime qualification. This article requires independent source review, real role/cluster/job/archive/Secret and Infrastructure Automation positive and denied browser tests, license and sanitization checks, accepted Docs candidate applicability and Human Acceptance before publication. It remains `draft: true`, excluded from public Docs RC and stable `/v0.3/`.

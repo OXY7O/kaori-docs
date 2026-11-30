@@ -31,11 +31,12 @@ test('local Operations Center draft has accessible learning figures', async ({
   expect(response?.ok()).toBe(true);
   const article = page.locator('article');
   await expect(article.getByText('Editorial status:', {exact: false})).toBeVisible();
-  await expect(article.locator('figure.kaori-visual-flow')).toHaveCount(3);
+  await expect(article.locator('figure.kaori-visual-flow')).toHaveCount(4);
   for (const topic of [
     'operations-jobs',
     'operations-archive',
     'operations-secret-protection',
+    'operations-infrastructure-automation',
   ]) {
     const flow = article.locator('figure[data-topic="' + topic + '"]');
     await expect(flow).toBeVisible();
