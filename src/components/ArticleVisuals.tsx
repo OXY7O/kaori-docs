@@ -80,3 +80,38 @@ export function EvidenceIllustration() {
     </figure>
   );
 }
+
+const operationalConcepts: Concept[] = [
+  {
+    title: 'Sources',
+    question: 'Who owns the information?',
+    description:
+      'External systems remain authoritative for their data and supported operations. Identify the configured instance and scope.',
+    icon: 'server',
+  },
+  {
+    title: 'Context',
+    question: 'Which records can be related?',
+    description:
+      'Use normalized identities and source-supported relationships. Similar names, timestamps, or labels do not establish a connection.',
+    icon: 'network',
+  },
+  {
+    title: 'Evidence',
+    question: 'What was actually observed?',
+    description:
+      'Check committed observations, source, observation time, completeness, and missing or stale evidence.',
+    icon: 'file-text',
+  },
+  {
+    title: 'Governance',
+    question: 'What action is allowed?',
+    description:
+      'Verify the target, authorization, impact, provider execution boundary, and auditable result before a supported action.',
+    icon: 'shield-check',
+  },
+];
+
+export function OperationalConcepts() {
+  return <ConceptCards items={operationalConcepts} />;
+}
