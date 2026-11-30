@@ -62,10 +62,8 @@ test('candidate manual exposes only admitted conceptual routes', async ({
     ? readdirSync('build/review', {recursive: true})
         .map(String)
         .filter((name) => name.endsWith('.html'))
-        .map(
-          (name) =>
-            '/review/' + name.replace(/\\/g, '/').replace(/(?:\/index)?\.html$/, ''),
-        )
+        .map((name) => name.replace(/\\/g, '/'))
+        .map((name) => '/review/' + name.replace(/(?:\/index)?\.html$/, ''))
         .sort()
     : [];
   expect(output, 'Exact public candidate HTML corpus').toEqual([...allowed].sort());
@@ -109,9 +107,7 @@ test('candidate manual exposes only admitted conceptual routes', async ({
     if ((page.viewportSize()?.width ?? 0) >= 997) {
       const sidebar = page.locator('.theme-doc-sidebar-container');
       await expect(sidebar).toBeVisible();
-      await expect(
-        sidebar.locator('a[href="' + route + '"]'),
-      ).toBeVisible();
+      await expect(sidebar.locator('a[href="' + route + '"]')).toBeVisible();
       await expect(page.locator('.table-of-contents')).toBeVisible();
     }
     await page.screenshot({
