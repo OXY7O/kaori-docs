@@ -17,6 +17,33 @@ This internal editorial register is **not** part of the Docusaurus public output
 - **Developer preview:** explicitly run `KAORI_DOCS_EDITORIAL_PREVIEW=1 npm run dev` and inspect `/editorial-preview/getting-started/introduction`; normal builds/CI do not enable the plugin. The slug `/getting-started/introduction` is stable within either preview or a future accepted native `/vX.Y/` line, but no public version route exists yet.
 - **Article QA:** `KAORI_DOCS_EDITORIAL_PREVIEW=1 npm run test:browser` exercises the native sidebar/TOC, headings, keyboard, accessibility, responsive themes and screenshot. Execution/evidence remains pending until reported by a real environment.
 
+## Article visual presentation — candidate standard
+
+The maintainer accepted the visual direction of #125 / PR #188: readable article
+formatting, contextual icons, concept cards and meaningful illustrations.
+The implementation is on staging; final browser UAT remains required. Reuse this
+pattern for native documentation under #2, not a second application dashboard
+or a custom article router.
+
+- Keep one clear H1, a short purpose paragraph, an explicit applicability
+  notice, a logical H2/H3 hierarchy, and native sidebar, breadcrumbs, TOC and
+  previous/next navigation. Do not replace prose with cards indiscriminately.
+- Reuse the existing Violet/Inter/Infima tokens, `DocsIcon` and
+  `ArticleVisuals.tsx` callout and concept card components where they improve
+  understanding. Use native Markdown tables, lists, code blocks and admonitions
+  for their semantic purpose. Avoid decorative icons on every paragraph.
+- Use an original, labeled conceptual figure for relationships or evidence
+  flows where it adds information. The existing evidence illustration is a
+  fictional investigation example, not a universal architecture diagram.
+  Preserve readable text labels, captions and logical reading order. Actual
+  screenshots require applicable runtime evidence, rights and sanitization.
+- Use comfortable paragraph lengths and spacing, consistent heading levels,
+  and responsive grids that collapse naturally on narrow screens. Preserve
+  keyboard focus, contrast, reduced motion and legibility at 200% zoom.
+- Extend existing Browser Quality Evidence for actual article pages in the six
+  viewport / two theme matrix, including axe, overflow, navigation and
+  screenshots. Do not declare visual acceptance from static build success.
+
 ## Proposed version placement — pending maintainer review and issue #15
 
 Keep **product applicability** and **Docs artifact version** distinct:
@@ -27,6 +54,22 @@ Keep **product applicability** and **Docs artifact version** distinct:
 4. **Routes:** Documentation Home `/`; native Docusaurus guide line `/vX.Y/`; exact patch release notes `/releases/vX.Y.Z/` owned by #9. Stable canonical links and version-scoped search #16 remain separately gated.
 
 The released application manifest/tag, accepted app SHA and immutable evidence, Docs revision/publication approval, and signed Docs artifact must all agree before presenting a published version. The KAORI App source `VERSION`, a Docs RC tag, or the Docusaurus package version alone cannot prove this.
+
+## Candidate editorial channel — #131 / #150 / #142
+
+The separately reviewed #131 contract permits an explicitly approved
+source-reviewed conceptual scope before Application stable. See
+[RC Full Content Preview Contract](RC_FULL_CONTENT_PREVIEW_CONTRACT.md) and
+[RC Article Admission Register](RC_ARTICLE_ADMISSION_REGISTER.md).
+Introduction and five Core Concepts have been source-reviewed against App
+RC.16 (`b192af4`) with App runtime UAT pending; their draft sources were
+merged via #185/#186. This does not establish public inclusion approval.
+
+The proposed native `/review/` route must expose only independently approved
+exact article identities. Candidate article scope and the Docs artifact RC
+remain separate; runtime-qualified task guides and stable `/v0.3/` remain
+independently gated. Keep drafts excluded and use the existing #177 signed
+staging delivery after admission, followed by actual human browser review.
 
 ## Publication and validation gates
 
