@@ -21,7 +21,7 @@ Choose one before editing configuration or starting containers.
 | ------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Local Dev Container | Source development and debugging                        | Source checkout, Flask debug, PostgreSQL, Redis, workers, Beat and frontend tooling         | Development credentials and bind-mounted source are **not** production isolation             |
 | Local standalone RC | Disposable candidate evaluation without a Dev Container | An accepted immutable candidate image and separate local PostgreSQL/Redis/worker/Beat stack | Not editable-source development and not a stable customer release                            |
-| Governed server     | Authorized UAT or release deployment                    | Accepted signed image, controlled configuration, migrations, workers, health and recovery   | Requires separate approval and host/operator procedures; **not** a copy of local development |
+| Governed server     | Authorized Staging or Production deployment                    | Accepted signed image, controlled configuration, migrations, workers, health and recovery   | Requires separate approval and host/operator procedures; **not** a copy of local development |
 
 The root `.env`, the standalone `example/kaori/.env`,
 and governed server environment are **separate authorities**. Do not
@@ -189,7 +189,7 @@ running image. Stop the local stack with `bash ./run.sh stop`.
 The `reset` operation destroys its disposable volumes and is
 **not** a routine stop, upgrade or problem-solving command.
 
-## Path C — Governed server UAT or release
+## Path C — Governed Staging or Production server
 
 This path is **not a public self-service installation tutorial**.
 It describes the documented operating boundary for an authorized
