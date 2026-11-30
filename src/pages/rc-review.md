@@ -3,7 +3,7 @@ title: Operational Model — RC Review
 description: A release-neutral preview of how KAORI connects authoritative sources, context, committed evidence, and governed decisions.
 ---
 
-import {ArticleCallout, ConceptCards, EvidenceIllustration} from '../components/ArticleVisuals';
+import {ArticleCallout, OperationalConcepts, EvidenceIllustration} from '../components/ArticleVisuals';
 
 # How KAORI connects operational evidence
 
@@ -19,34 +19,7 @@ KAORI connects authorized, traceable context across those domains without replac
 
 ## Four questions for every investigation
 
-<ConceptCards
-  items={[
-    {
-      title: 'Sources',
-      question: 'Who owns the information?',
-      description: 'External systems remain authoritative for their data and supported operations. Identify the configured instance and scope.',
-      icon: 'server',
-    },
-    {
-      title: 'Context',
-      question: 'Which records can be related?',
-      description: 'Use normalized identities and source-supported relationships. Similar names, timestamps, or labels do not establish a connection.',
-      icon: 'network',
-    },
-    {
-      title: 'Evidence',
-      question: 'What was actually observed?',
-      description: 'Check committed observations, source, observation time, completeness, and missing or stale evidence.',
-      icon: 'file-text',
-    },
-    {
-      title: 'Governance',
-      question: 'What action is allowed?',
-      description: 'Verify the target, authorization, impact, provider execution boundary, and auditable result before a supported action.',
-      icon: 'shield-check',
-    },
-  ]}
-/>
+<OperationalConcepts />
 
 These four questions describe a way to reason about work, **not a mandatory synchronous pipeline** or a claim that all providers are connected.
 
@@ -56,12 +29,12 @@ Imagine a monitoring system reports a possible workload problem. Inventory and r
 
 <EvidenceIllustration />
 
-| Investigation question | Evidence to check |
-| ---------------------- | ----------------- |
-| Is the signal current? | Source, observation time, scope, and freshness. |
-| Is this the same asset? | Authoritative identity and supporting relationship evidence. |
-| Is the explanation complete? | Unknown, unavailable, stale, or partial observations. |
-| Can an action be taken? | Supported workflow, explicit target, permissions, and audit requirements. |
+| Investigation question       | Evidence to check                                                         |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| Is the signal current?       | Source, observation time, scope, and freshness.                           |
+| Is this the same asset?      | Authoritative identity and supporting relationship evidence.              |
+| Is the explanation complete? | Unknown, unavailable, stale, or partial observations.                     |
+| Can an action be taken?      | Supported workflow, explicit target, permissions, and audit requirements. |
 
 :::note Interpret the evidence
 
