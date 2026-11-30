@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {existsSync, readdirSync} from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import {resolveCandidateArticles} from '../../src/versioning/publication';
 
@@ -52,10 +53,22 @@ test('footer identifies the immutable Docs build', async ({page}) => {
 test('candidate manual exposes only admitted conceptual routes', async ({
   page,
   request,
-}) => {
+}, testInfo) => {
+  test.setTimeout(90_000);
   test.skip(process.env.KAORI_DOCS_EDITORIAL_PREVIEW === '1', 'Public static build only');
   const articles = resolveCandidateArticles();
   const allowed = new Set(articles.map((entry) => '/review/' + entry.path.slice(0, -3)));
+  const output = existsSync('build/review')
+    ? readdirSync('build/review', {recursive: true})
+        .map(String)
+        .filter((name) => name.endsWith('.html'))
+        .map(
+          (name) => '/review/' + name.replace(/\\/g, '/').replace(/(?:\/index)?\.html$/, ''),
+        )
+        .sort()
+    : [];
+  expect(output, 'Exact public candidate HTML corpus').toEqual([...allowed].sort());
+  expect(existsSync('build/docs/CANDIDATE_ARTICLES.json')).toBe(false);
   await page.goto('/');
   if (allowed.size > 0 && (page.viewportSize()?.width ?? 0) < 997) {
     await page.getByRole('button', {name: 'Toggle navigation bar'}).click();
@@ -87,6 +100,23 @@ test('candidate manual exposes only admitted conceptual routes', async ({
       article.getByText('Unreleased / not stable:', {exact: false}),
     ).toBeVisible();
     await expect(article.getByRole('heading', {level: 1})).toHaveCount(1);
+    const heading = article.getByRole('heading', {level: 1});
+    const fontSize = await heading.evaluate((node) =>
+      parseFloat(getComputedStyle(node).fontSize),
+    );
+    expect(fontSize).toBeLessThanOrEqual(28);
+    if ((page.viewportSize()?.width ?? 0) >= 997) {
+      const sidebar = page.locator('.theme-doc-sidebar-container');
+      await expect(sidebar).toBeVisible();
+      await expect(
+        sidebar.getByRole('link', {name: 'Introduction', exact: true}),
+      ).toBeVisible();
+      await expect(page.locator('.table-of-contents')).toBeVisible();
+    }
+    await page.screenshot({
+      path: testInfo.outputPath(route.slice(8).replaceAll('/', '-') + '.png'),
+      fullPage: true,
+    });
     await expect(page.getByRole('searchbox')).toHaveCount(0);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
