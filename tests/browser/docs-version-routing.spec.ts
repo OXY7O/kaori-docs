@@ -63,7 +63,8 @@ test('candidate manual exposes only admitted conceptual routes', async ({
         .map(String)
         .filter((name) => name.endsWith('.html'))
         .map(
-          (name) => '/review/' + name.replace(/\\/g, '/').replace(/(?:\/index)?\.html$/, ''),
+          (name) =>
+            '/review/' + name.replace(/\\/g, '/').replace(/(?:\/index)?\.html$/, ''),
         )
         .sort()
     : [];
@@ -109,7 +110,7 @@ test('candidate manual exposes only admitted conceptual routes', async ({
       const sidebar = page.locator('.theme-doc-sidebar-container');
       await expect(sidebar).toBeVisible();
       await expect(
-        sidebar.getByRole('link', {name: 'Introduction', exact: true}),
+        sidebar.locator('a[href="' + route + '"]'),
       ).toBeVisible();
       await expect(page.locator('.table-of-contents')).toBeVisible();
     }
