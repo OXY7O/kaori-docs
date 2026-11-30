@@ -164,7 +164,46 @@ test('release-neutral RC review is reachable while versioned guides remain withh
   await expect(page.locator('.kaori-article-figure figcaption')).toContainText(
     'not verified dependencies',
   );
-  await expect(page.getByRole('table')).toBeVisible();
+  const table = page.getByRole('table');
+  await expect(table).toBeVisible();
+  const geometry = await page.evaluate(() => {
+    const grid = document.querySelector<HTMLElement>('.kaori-article-concepts')!;
+    const items = Array.from(grid.children, (item) => item.getBoundingClientRect());
+    const figure = document.querySelector<HTMLElement>('.kaori-article-figure')!;
+    const table = document.querySelector<HTMLElement>('table')!;
+    const title = document.querySelector<HTMLElement>('main h1')!;
+    const callout = document.querySelector<HTMLElement>('.kaori-article-callout')!;
+    const bounds = [grid, figure, table, callout].map((node) =>
+      node.getBoundingClientRect(),
+    );
+    return {
+      display: getComputedStyle(grid).display,
+      marker: getComputedStyle(grid).listStyleType,
+      border: getComputedStyle(grid.children[0]).borderTopWidth,
+      columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+      sameRow: Math.abs(items[0].top - items[1].top) <= 1,
+      rowHeightsMatch: Math.abs(items[0].height - items[1].height) <= 1,
+      aligned: bounds.every(
+        (rect) =>
+          Math.abs(rect.left - bounds[0].left) <= 2 &&
+          Math.abs(rect.right - bounds[0].right) <= 2,
+      ),
+      titleSize: parseFloat(getComputedStyle(title).fontSize),
+      bodySize: parseFloat(getComputedStyle(callout).fontSize),
+    };
+  });
+  const compact = (page.viewportSize()?.width ?? 0) <= 600;
+  expect(geometry.display).toBe('grid');
+  expect(geometry.marker).toBe('none');
+  expect(geometry.border).toBe('1px');
+  expect(geometry.columns).toBe(compact ? 1 : 2);
+  expect(geometry.sameRow).toBe(!compact);
+  if (!compact) {
+    expect(geometry.rowHeightsMatch).toBe(true);
+  }
+  expect(geometry.aligned, 'Article visuals share both edges').toBe(true);
+  expect(geometry.titleSize).toBeLessThanOrEqual(28);
+  expect(geometry.bodySize).toBe(15);
   await expect(
     page.getByRole('heading', {
       level: 2,
