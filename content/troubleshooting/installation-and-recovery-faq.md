@@ -50,6 +50,33 @@ For a verified fresh installation continuation, use the supported
 automatic replay or deletion. Do not reuse a populated project as a virgin
 target.
 
+### Startup provisioning rejects the root token. Can I retry?
+
+The transient bootstrap root token is not an unseal share or an
+application administrator password. Use only the correct authorized root
+token for the intended initialized provider, in a private terminal.
+
+A generic startup-delivery failure does not establish that no writes
+occurred. The reviewed provisioning implementation checks root authority
+before creating provider resources, but a later failure may have already
+written provider objects or protected material. The existing attempted
+bootstrap receipt intentionally blocks blind resume without a verified
+schema boundary.
+
+Keep the target and all receipts. An authorized operator must verify the
+exact source, cluster identity, virgin schema, empty protected delivery
+directory, retained runtime input and unmodified provider plan before
+using the existing guarded bootstrap continuation. If any evidence is
+missing or partial writes are present, stop and request inspection.
+Do not delete the attempted receipt, regenerate keys, reset the database,
+or initialize the provider again.
+
+After successful bootstrap, use the normal supported resume/startup
+procedure and verify the initial administrator, schema and runtime ACL,
+internal registration, workers and HTTP readiness. Safe canonical retry
+after a rejected pre-write root token remains a follow-up candidate;
+do not assume the generic error automatically permits retry.
+
 ### The application started, but is it ready?
 
 Run the read-only diagnostic in a second terminal while foreground web
