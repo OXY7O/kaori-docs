@@ -68,6 +68,14 @@ Action routes have **separate** permissions, including
 requires the accepted App candidate's server-side
 scope, governance state and additional worker gates.
 
+Alert case lifecycle and rule-exception mutations are protected by
+`intelligence.decisions.create` in the reviewed routes. Vault case and
+Vault case-detail reads require both `intelligence.view` and
+`secrets_pki.view`. Alert routing policy and notification template
+management use `integrations.manage`, not ordinary Intelligence view
+or decision permission. These route-level gates are not a complete
+resource-scope or execution approval.
+
 ## Task: review Intelligence Overview
 
 1. Open **Intelligence → Overview** using an
@@ -302,6 +310,12 @@ KAORI Application
 `app/intelligence/automation_control/routes.py`,
 and canonical navigation, pinned to
 `v0.3.0-rc.3@197a7f7e598c111592a8ae36388865cd3aacf541`.
+
+The Intelligence, Alert Intelligence and Automation Control route files
+were rechecked against published App RC.16
+(`b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6`) and are byte-identical to
+the original RC.3 route sources. This scoped review does not establish
+runtime or provider qualification.
 
 The published Application RC.3 is
 **UAT pending**. Before allowing this
