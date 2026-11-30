@@ -7,6 +7,8 @@ draft: false
 sidebar_position: 1
 ---
 
+import {ConceptualFlow} from '../../src/components/ArticleVisuals';
+
 > **Unreleased / not stable:** Conceptual editorial review against Application v0.3.0-rc.16 source. Application runtime UAT remains pending; no supported feature, permission or live operational result is asserted.
 
 ## Why KAORI starts with capabilities
@@ -34,21 +36,7 @@ The layers must not be collapsed:
 
 ## A conceptual reading path
 
-```text
-Operational question
-      |
-      v
-Capability / domain
-      |
-      v
-Provider integration contract
-      |
-      v
-Configured instance + scope
-      |
-      v
-Committed evidence and freshness
-```
+<ConceptualFlow topic="capability" />
 
 The diagram is **conceptual**, not a representation of an actual KAORI deployment.
 
