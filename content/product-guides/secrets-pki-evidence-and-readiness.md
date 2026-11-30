@@ -23,7 +23,7 @@ The source-defined workspace contains **Overview**, **Inventory**, and **Lifecyc
 
 - **Read-only views:** The source routes require `secrets_pki.view`.
 - **Provider setup:** Registering an instance and approving mounts requires `integrations.manage`.
-- **Manual collection:** The registered inventory Job requires `secrets_pki.sync` and `jobs.execute`.
+- **Manual collection:** The registered inventory Job requires `secrets_pki.sync` and `jobs.execute`. The Inventory page exposes the collection action only when the viewer also has `jobs.view`; this UI prerequisite does not replace the job's server-side execution authorization.
 - **Public certificate overlap:** Cross-domain Kubernetes TLS evidence additionally requires `tls_certificates.view`.
 
 Read permission does not authorize raw Secret access, revealing credentials, starting collection, issuing a certificate, or rotating a key. Scope and role controls must be verified for the accepted application candidate.
@@ -95,8 +95,12 @@ endpoint TLS readback from those observations.
 
 Never publish Secret paths, values, hashes, private keys, AppRole credentials, certificate subjects or raw provider responses. Do not start an unapproved mutation just to make a readiness indicator appear healthy.
 
+The dedicated public-certificate Analytics route also requires `analytics.view` independently of `secrets_pki.view`. Its navigation or presence does not establish qualified PKI data.
+
 ## Source and release qualification
 
 Reviewed sources: `app/secrets_pki/README.md`, `app/secrets_pki/CERTIFICATE_DELIVERY_CORRELATION.md`, `app/common/workspace_navigation_catalog.py` and provider integration contracts at KAORI Application revision `197a7f7e598c111592a8ae36388865cd3aacf541`.
+
+Route decorators and Inventory action visibility were rechecked at published App RC.16 (`b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6`); `app/secrets_pki/routes.py` is byte-identical to the original RC.3 source. This is a scoped permission review, not runtime acceptance.
 
 The article still requires source-specific Vault and permission UAT, negative/failed/partial scenarios, sanitized browser review, exact application candidate evidence and independent human acceptance. It remains `draft: true` and is not a stable product guide.
