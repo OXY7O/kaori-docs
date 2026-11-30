@@ -19,10 +19,55 @@ docker compose -f compose.dev.yml exec workspace npm run dev
 
 Stop with `docker compose -f compose.dev.yml down`. Do not remove the named volume unless intentionally discarding local dependencies.
 
+## Local UAT branch (issue #196)
+
+Use the `staging-uat` review branch to inspect the consolidated Product Guide
+candidate in VS Code Dev Containers. It is a local review snapshot, not the
+protected `kaori/staging` delivery branch, and must not trigger a public RC
+or stable release. Record the exact checkout SHA with review feedback.
+Do not push local experiments to protected staging or main.
+
+```bash
+git fetch origin
+git switch --track origin/staging-uat
+git rev-parse HEAD
+```
+
+For an existing local tracking branch, use `git switch staging-uat` and
+`git pull --ff-only` instead. Reopen in Container (or Rebuild Container
+after Dockerfile changes). The post-create hook installs locked dependencies.
+Run the existing local-only editorial preview explicitly:
+
+```bash
+KAORI_DOCS_EDITORIAL_PREVIEW=1 npm run dev
+```
+
+Open `http://localhost:3000/editorial-preview/product-guides/reports-workspace-and-generation`
+and use the native sidebar to move between the six Product Guides. App and
+Docs use separate Compose projects and ports (App 5000, Docs 3000). Stop any
+other service occupying port 3000 before starting Docs.
+
+For automated review, stop the manual development server first. Chromium
+system dependencies are installed at image build using the pinned Playwright
+version; install the matching browser as the non-root workspace user:
+
+```bash
+npx playwright install chromium
+KAORI_DOCS_EDITORIAL_PREVIEW=1 npm run test:browser -- \
+  --grep 'local .* draft has accessible learning figures'
+```
+
+Preserve `test-results/` and `playwright-report/` as local evidence. The
+existing six viewports and two themes cover the six guides. If browser
+download is unavailable, record the blocker; manual review remains possible.
+No preview flags are added to Compose, public builds, or CI.
+
 ## Local editorial article preview (issue #2)
 
-The Introduction is an unpublished `draft: true` document. It is deliberately
-absent from the normal public `npm run build` and static release image.
+Unadmitted articles marked `draft: true` are deliberately absent from the
+normal public `npm run build` and static release image. Introduction and five
+Core Concepts are separately admitted on the public candidate channel; the
+Product Guide drafts remain unpublished.
 To review the native Docusaurus article/sidebar/breadcrumb/table-of-contents
 layout **locally only**, opt in during the development command:
 
@@ -34,8 +79,8 @@ Browse `http://localhost:3000/editorial-preview/getting-started/introduction`.
 This **editorial-preview** path is a development-only route and is **not** the
 future public version path `/v0.3/getting-started/introduction`. It must not
 be linked from the public Home, uploaded to a public search index, or deployed
-as a substitute for the signed release flow. Normal `npm run dev` shows the
-approved Home without enabling articles.
+as a substitute for the signed release flow. Normal `npm run dev` exposes only the approved public candidate corpus, not
+unadmitted articles.
 
 Run existing Playwright checks against that opt-in preview, including the
 article's six viewports, both themes, accessibility and screenshot evidence:
@@ -44,9 +89,8 @@ article's six viewports, both themes, accessibility and screenshot evidence:
 KAORI_DOCS_EDITORIAL_PREVIEW=1 npm run test:browser
 ```
 
-Both `npm run build` and the self-hosted CI workflows keep the docs plugin
-disabled, including if `KAORI_DOCS_EDITORIAL_PREVIEW` is accidentally present
-during a build. Issue #15 owns real Docusaurus `/vX.Y/` routing, release
+Both `npm run build` and CI retain the public admission mapping, even if
+`KAORI_DOCS_EDITORIAL_PREVIEW` is accidentally present during a build. Issue #15 owns real Docusaurus `/vX.Y/` routing, release
 mapping, version selector and publication. There is no accepted stable
 application `v0.3.0` claim in this preview.
 
@@ -72,7 +116,7 @@ Do not regenerate or edit the lockfile without a reviewed dependency-authority c
 
 ## Public-output review
 
-After building, inspect `build/` for any leakage of internal `docs/`, `.github/`, `.devcontainer/`, private metadata or unpublished content. Validate the root page and that there is **no public version selector, search control or draft documentation article**. `static/robots.txt` disallows indexing until explicit public publication. Use Docusaurus native link checking and broken-link build failure; do not add custom checks while #12 governs CI/quality.
+After building, inspect `build/` for any leakage of internal `docs/`, `.github/`, `.devcontainer/`, private metadata or unpublished content. Validate the root page and that there is **no public version selector, search control or unadmitted draft article**. `static/robots.txt` disallows indexing until explicit public publication. Use Docusaurus native link checking and broken-link build failure; do not add custom checks while #12 governs CI/quality.
 
 ## Evidence to collect
 
