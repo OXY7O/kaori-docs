@@ -6,6 +6,8 @@ draft: true
 sidebar_position: 9
 ---
 
+import {JobLifecycleFlow, ArchiveFirstFlow, SecretProtectionFlow} from '../../src/components/editorial/OperationsVisuals';
+
 > **Editorial status:** Unpublished draft for Docs #161.
 > Reviewed Application source does not prove runtime UAT, production availability or release acceptance.
 
@@ -42,6 +44,14 @@ Overview navigation can be admitted by any of `jobs.view`, `platform_operations.
 
 The supported flow is **registered definition → domain authorization → JobExecution → Celery queue → domain executor → result/evidence**. Jobs owns policy, orchestration and lifecycle; Kubernetes, Object Storage, Registry, Reports and Analytics own their respective collectors and business actions. Manual or scheduled actions must not dispatch ad hoc Celery tasks or bypass resource permissions. A job's presence does not authorize schedule edits or manual execution.
 
+<JobLifecycleFlow />
+
+Job controls have distinct permissions: `jobs.execute` for manual dispatch,
+`jobs.configure` for automatic policy updates, and `jobs.cancel` for eligible
+cancellation requests. The registered definition may require additional domain
+permissions. A failed dispatch-evidence write does not authorize duplicate
+execution; inspect the committed JobExecution first.
+
 ## Task: interpret Data Lifecycle evidence
 
 1. Open **Operations Center → Data Lifecycle** with the appropriate permission.
@@ -51,6 +61,8 @@ The supported flow is **registered definition → domain authorization → JobEx
 5. Inspect related JobExecution in **Jobs** if separately authorized; Data Lifecycle does not operate a second worker ledger.
 
 The source declares nine registered archive adapters, but destructive source cleanup is separately admitted for each domain. Some are archive-only or manual-only; an enabled UI does not grant blanket deletion. Policy absence, paused state, an active conflicting execution, unverified archive or unknown storage must fail closed. **Reachable is not a verified archive**; a successful connection test does not prove retained data integrity or restore eligibility.
+
+<ArchiveFirstFlow />
 
 The legacy Settings Data Lifecycle route is redirect-only. The active retention and archive policy workspace belongs to Operations Center.
 
@@ -63,6 +75,8 @@ The legacy Settings Data Lifecycle route is redirect-only. The active retention 
 5. For an independently authorized reveal, use the owning protected Kubernetes workflow and its approval/audit gates. Do not request a reveal merely to inspect policy readiness.
 
 **Expected result:** a review of setup and policy readiness, never a Secret value. Operations Center does not own Kubernetes Secret content or grant a viewer the ability to reveal it. Do not enable permissive policies or bypass approvals to make the status appear healthy.
+
+<SecretProtectionFlow />
 
 ## Troubleshooting and evidence interpretation
 

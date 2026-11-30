@@ -2,12 +2,12 @@
 
 ## Release and authority
 
-Public product documentation is English and **release-qualified**, not a mirror of all internal KAORI files. The application product README, module documentation and accepted release manifest govern claims. Authors must record applicable application release line, source issue/commit, content owner and review outcome before publishing an article. A development `VERSION` is not evidence of a released product.
+Public product documentation is English, explicitly **release-qualified or candidate-review scoped**, not a mirror of all internal KAORI files. The application product README, module documentation and accepted release manifest govern claims. Authors must record applicable application release line, source issue/commit, content owner and review outcome before publishing an article. A development `VERSION` is not evidence of a released product.
 
 ## Source placement
 
 - Internal engineering, CI, delivery, security operations, private implementation evidence and instructions stay in repository `docs/`; the Docusaurus docs plugin **must never use this path**.
-- Public drafts are not served from `src/pages/`, `static/` or an enabled plugin. A `content/` article is eligible only after #15 validates publication/version isolation and a reviewer authorizes the exact source.
+- Public drafts are not served from `src/pages/`, `static/` or an enabled plugin. A `content/` article is eligible only after exact-source review and either #15 stable publication admission or #131/#150/#142 candidate-only admission.
 - Do not add placeholder URLs, fictional version menus or a search bar that appears functional without a real eligible public index.
 - Diagrams must be conceptual and source-attributed; screenshots must be sanitized and approved. No credentials, hostnames, personal data, provider secrets, infrastructure identifiers or private operational state.
 
@@ -19,7 +19,7 @@ Docs Major.Minor applicability and exact patch release notes follow #15 and #9. 
 
 ## Release-neutral drafting before the first stable Application release
 
-While [KAORI Application](https://github.com/OXY7O/KAORI) has no accepted stable release for the documented line, **draft only** conceptual material that is explicitly release-neutral (for example platform purpose, capability → provider → instance, provider authority, committed evidence, uncertainty, and governed decision boundaries). Reuse existing article structure such as `content/getting-started/introduction.md`; do not introduce new frontmatter conventions, routes, or a parallel documentation framework.
+While [KAORI Application](https://github.com/OXY7O/KAORI) has no accepted stable release for the documented line, maintain unpublished drafts and begin with conceptual material that is explicitly release-neutral (for example platform purpose, capability → provider → instance, provider authority, committed evidence, uncertainty, and governed decision boundaries). Reuse existing article structure such as `content/getting-started/introduction.md`; do not introduce new frontmatter conventions, routes, or a parallel documentation framework.
 
 Before proposing an article for review:
 
@@ -29,7 +29,9 @@ Before proposing an article for review:
 4. **Rights:** First-party source is governed by `LICENSE`, approved public `content/` prose by `CONTENT_LICENSE.md`, and protected branding/third-party material by `NOTICE` and their original licenses. A reusable public example must not reproduce private operational instructions or grant access to a hosted environment.
 5. **Review:** Record the editorial owner, issue/source commit, any required accessibility/sanitization check, and reviewer decision against the existing issue/PR evidence. Use the existing Developer Check and Full Admission gates; do not invent a content-specific validation script.
 
-**Publication HOLD:** `docs/PUBLISHED_VERSIONS.json` remains `awaiting-release` with an empty `published` array, and native Docusaurus versions remain empty. Do not enable a public documentation route, version selector, local search corpus, release notes, or stable product compatibility claims until [#15](https://github.com/OXY7O/kaori-docs/issues/15) has verified an accepted stable Application tag/source/digest, a reviewed Docs snapshot and explicit publication approval. Staging editorial review and a successful build do not satisfy this gate.
+**Stable publication HOLD:** `docs/PUBLISHED_VERSIONS.json` remains `awaiting-release` with an empty `published` array, and native Docusaurus versions remain empty. Do not enable stable routes, version selector, stable search corpus, release notes, or stable product compatibility claims until [#15](https://github.com/OXY7O/kaori-docs/issues/15) verifies the accepted stable Application and reviewed Docs snapshot. Staging editorial review and a successful build do not satisfy this gate.
+
+**Candidate review exception:** #131 defines the bounded native `/review/` channel, separate from stable versions. No candidate article is public until #150 records exact-source editorial and rights approval, the applicable evidence state, explicit inclusion, and #142 admits the allowlist and negative-output tests. Early source-reviewed conceptual/orientation chapters must disclose pending runtime evidence; operational, permission-sensitive, setup and provider guides require accepted scoped Application runtime evidence. No unapproved draft, internal source or unsupported workflow may be served. Existing #177 standing delivery permits only the independently admitted build scope; it is not article approval.
 
 ## Release-neutral conceptual walkthrough for public RC review — #125
 
