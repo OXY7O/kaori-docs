@@ -84,6 +84,7 @@ test('candidate manual exposes only admitted conceptual routes', async ({
     '/review/core-concepts/governed-operational-workflows',
     '/review/getting-started/installation-and-runtime-modes',
     '/review/product-guides/registry-overview',
+    '/review/product-guides/reports-workspace-and-generation',
     '/review/docs/CONTENT_SAFETY',
     '/review/unknown',
   ]) {
@@ -170,4 +171,36 @@ test('candidate manual exposes only admitted conceptual routes', async ({
       .analyze();
     expect(scan.violations, JSON.stringify(scan.violations, null, 2)).toEqual([]);
   }
+});
+
+test('local Reports draft has accessible learning figures', async ({page}, testInfo) => {
+  test.skip(
+    process.env.KAORI_DOCS_EDITORIAL_PREVIEW !== '1',
+    'Unpublished Reports guide is local editorial preview only',
+  );
+  const root =
+    process.env.KAORI_DOCS_VERSION_ROUTE_PREVIEW === '1'
+      ? '/v0.3/'
+      : '/editorial-preview/';
+  const response = await page.goto(
+    root + 'product-guides/reports-workspace-and-generation',
+  );
+  expect(response?.ok()).toBe(true);
+  const article = page.locator('article');
+  await expect(article.getByText('Editorial status:', {exact: false})).toBeVisible();
+  const flows = article.locator('figure.kaori-visual-flow');
+  await expect(flows).toHaveCount(2);
+  for (const topic of ['reports-generation', 'reports-readiness']) {
+    const flow = article.locator('figure[data-topic="' + topic + '"]');
+    await expect(flow).toBeVisible();
+    await expect(flow.locator('figcaption')).toContainText(/Conceptual/);
+    expect(
+      await flow.evaluate((node) => node.scrollWidth - node.clientWidth),
+    ).toBeLessThanOrEqual(1);
+    await flow.screenshot({path: testInfo.outputPath(topic + '.png')});
+  }
+  const scan = await new AxeBuilder({page})
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(scan.violations, JSON.stringify(scan.violations, null, 2)).toEqual([]);
 });
