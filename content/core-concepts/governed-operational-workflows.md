@@ -7,6 +7,8 @@ draft: false
 sidebar_position: 5
 ---
 
+import {ConceptualFlow} from '../../src/components/ArticleVisuals';
+
 > **Unreleased / not stable:** Conceptual editorial review against Application v0.3.0-rc.16 source. Application runtime UAT remains pending; no supported feature, permission or live operational result is asserted.
 
 ## Seeing is not changing
@@ -24,6 +26,8 @@ The principle is straightforward:
 This describes responsibility rather than claiming a particular engine or integration is currently available. Source-control systems define versioned desired state where relevant. External providers and execution engines retain authority for the actions they perform. KAORI can govern target selection, policy, orchestration context, correlation, and audit records.
 
 ## Conceptual workflow stages
+
+<ConceptualFlow topic="governance" />
 
 1. **Observe.** Establish the affected asset, environment, source instance, and evidence freshness.
 2. **Understand impact.** Review available dependencies, risk context, and collection limitations.
