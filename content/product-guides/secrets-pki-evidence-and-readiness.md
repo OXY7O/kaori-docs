@@ -6,6 +6,8 @@ draft: true
 sidebar_position: 5
 ---
 
+import {SecretMetadataFlow, PublicPkiFlow, CertificateOverlapFlow} from '../../src/components/editorial/SecretsPkiVisuals';
+
 > **Editorial status:** Unpublished source-reviewed draft for Docs #146.
 > Source navigation is not proof of a live Vault deployment or accepted stable release.
 
@@ -37,6 +39,8 @@ Read permission does not authorize raw Secret access, revealing credentials, sta
 
 **Expected result:** an honest view of source eligibility, metadata collection and readiness. A normal page load never performs a live Vault API read or launches a Job.
 
+<SecretMetadataFlow />
+
 ## Interpret the evidence state
 
 - **No eligible source:** No active and enabled provider instance is bound to the selected scope.
@@ -54,9 +58,22 @@ Secret version state and public PKI evidence have separate readiness semantics. 
 
 The source design supports separate, approved public PKI issuer and optional stored-public-certificate collections. These provide bounded, per-mount evidence and public X.509 fingerprint or validity posture. They do not establish complete issued-certificate inventory, secret material custody or current endpoint TLS serving.
 
+Issuer collection and stored public-certificate collection are distinct.
+Stored certificates require separate opt-in, approved PKI scope and new
+Full Validation; issuer readiness alone does not authorize enumeration.
+
+<PublicPkiFlow />
+
 Where qualified and independently authorized, the read-only certificate-overlap projection compares public certificate fingerprints from committed Vault stored-certificate evidence with Kubernetes TLS Governance records. A matching fingerprint indicates identical observed public certificate bytes only. It does not establish Vault issuance origin, delivery by a controller, workload adoption, a successful rotation or current Ingress endpoint presentation.
 
 The overlap requires `secrets_pki.view` and `tls_certificates.view`. Source rights, freshness and collection coverage are independently evaluated. A no-match, unavailable or stale observation cannot be treated as a security verdict.
+
+<CertificateOverlapFlow />
+
+Committed Ingress references, object UID and controller owner candidates
+are additional configuration or identity evidence only. The reviewed
+source does not establish a qualified controller delivery receipt or
+endpoint TLS readback from those observations.
 
 ## Task: inspect Lifecycle and Assurance
 

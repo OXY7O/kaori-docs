@@ -39,7 +39,7 @@ fi
 verify_recurring_publication_rights() {
   local authority issue comments closed_at count
   authority="$api/issues/74"
-  issue="$(curl --fail-with-body -fsS "${headers[@]}" "$authority")" ||
+  issue="$(curl --fail-with-body -sS "${headers[@]}" "$authority")" ||
     fail 'Docs #74 standing rights issue unavailable'
   jq -e '.state == "closed" and .state_reason == "completed" and
     (.closed_at | type == "string")' <<< "$issue" >/dev/null ||
@@ -48,7 +48,7 @@ verify_recurring_publication_rights() {
   count="$(jq -r '.comments // -1' <<< "$issue")"
   [[ "$count" =~ ^[0-9]+$ && "$count" -le 100 ]] ||
     fail 'Docs rights comment pagination incomplete'
-  comments="$(curl --fail-with-body -fsS "${headers[@]}" "$authority/comments?per_page=100")" ||
+  comments="$(curl --fail-with-body -sS "${headers[@]}" "$authority/comments?per_page=100")" ||
     fail 'Docs standing rights evidence unavailable'
   jq -e --arg cutoff "$closed_at" --argjson expected "$count" '
     type == "array" and length == $expected and
@@ -172,6 +172,14 @@ version="$(docker image inspect --format '{{index .Config.Labels "org.opencontai
 license="$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.licenses"}}' "$ref")"
 source="$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "$ref")"
 [[ "$revision" == "$sha" && "$version" == "${tag#v}" && "$license" == "$APP_LICENSE" && "$source" == "https://github.com/OXY7O/kaori-docs" ]] || fail 'OCI identity mismatch'
+# The static footer must agree with the exact pulled OCI identity before signing.
+docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --env EXPECTED_TAG="$tag" --env EXPECTED_SHA="$sha" --entrypoint /bin/sh "$ref" -ec '
+    html=/usr/share/nginx/html/index.html
+    grep -Fq "Docs build $EXPECTED_TAG" "$html"
+    grep -Fq "data-docs-build-version=\"$EXPECTED_TAG\"" "$html"
+    grep -Fq "data-docs-build-sha=\"$EXPECTED_SHA\"" "$html"
+  ' || fail 'immutable Docs footer identity mismatch'
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
   -v kaori-docs-trivy-cache:/root/.cache/trivy aquasec/trivy:0.74.0 \
   image --cache-dir /root/.cache/trivy --exit-code 1 --ignore-unfixed --scanners vuln --severity HIGH,CRITICAL "$ref"
