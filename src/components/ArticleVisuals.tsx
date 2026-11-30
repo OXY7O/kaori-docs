@@ -334,7 +334,15 @@ const conceptualFlows: Record<FlowTopic, FlowDefinition> = {
 };
 
 export function ConceptualFlow({topic}: {topic: FlowTopic}) {
-  const {title, caption, groups} = conceptualFlows[topic];
+  return <ArticleFlow topic={topic} {...conceptualFlows[topic]} />;
+}
+
+export function ArticleFlow({
+  title,
+  caption,
+  groups,
+  topic,
+}: FlowDefinition & {topic: string}) {
   const linear = groups.length <= 4 && groups.every((group) => group.length === 1);
   return (
     <figure className="kaori-article-figure kaori-visual-flow" data-topic={topic}>
