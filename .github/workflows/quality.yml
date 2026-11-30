@@ -170,6 +170,7 @@ jobs:
           done
           test ! -e build/versions.json
           test ! -e build/docs/PUBLISHED_VERSIONS.json
+          test ! -e build/docs/CANDIDATE_ARTICLES.json
           for forbidden in build/v0.3 build/editorial-preview build/getting-started; do
             test ! -e "$forbidden" || {
               echo "Unpublished Docs route leaked: $forbidden" >&2
