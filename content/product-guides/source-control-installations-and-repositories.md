@@ -15,7 +15,7 @@ import {SourceIdentityFlow, RepositorySyncFlow, SourceRevisionFlow} from '../../
 
 KAORI separates **Source Control** as an operational capability from **Integrations → Source Control → GitHub** as the provider registration and synchronization owner. The external GitHub service remains authoritative for accounts, App installations, repositories, references and access grants. KAORI presents committed, source-qualified evidence rather than cloning Git history.
 
-The current product workspace exposes **Overview** and **Repositories**. Pull Requests, Actions, branch governance, DORA metrics, releases and source-to-runtime correlation belong to separate future workstreams and are not available merely because a GitHub integration has been registered.
+The current product workspace exposes **Overview**, **Repositories**, and the bounded **Analytics** workspace. Pull Requests, Actions, branch governance, DORA metrics, releases and source-to-runtime correlation belong to separate future workstreams and are not available merely because a GitHub integration has been registered.
 
 ## Access prerequisites
 
@@ -79,6 +79,28 @@ or provider action is requested by this read-only guide.
 
 <SourceRevisionFlow />
 
+## Task: review installation-scoped Analytics
+
+1. Open **Source Control → Analytics** within the same local Super Admin
+   and `integrations.manage` authorization boundary.
+2. Select exactly one authorized installation. Without selection, the
+   workspace offers a selector rather than cross-installation totals.
+3. Review committed repository grants, reference evidence, attention
+   indicators and observation timestamps.
+4. Distinguish **Domain Integration** evidence readiness from
+   **Metrics Source** and **Alert Source**, which are Not Evaluated for
+   this source-defined slice.
+5. Preserve unknown and partial states when collection is missing,
+   degraded or mismatched. No historical engineering dataset or
+   worker-materialized Analytics snapshot is implied.
+
+If no eligible installation exists, the workspace shows
+**GitHub Installation Required**. An eligible installation with no
+committed inventory shows **Repository Inventory Not Collected**.
+An unselected authorized scope requires selection before repository
+or Analytics evidence can be interpreted. These source-defined
+blockers do not grant access to integration administration.
+
 ## Interpretation and troubleshooting
 
 - **Workspace missing:** Check temporary local Super Admin and route authorization; `integrations.manage` alone is insufficient.
@@ -92,6 +114,6 @@ Do not include real repository names, customer organizations, installation ident
 
 ## Source and release qualification
 
-Reviewed Application sources: `app/source_control/README.md`, `app/source_control/README_PRODUCT.md`, `app/common/workspace_navigation_catalog.py` and `app/common/workspace_navigation.py`, at `197a7f7e598c111592a8ae36388865cd3aacf541`.
+Reviewed Application sources: `app/source_control/README.md`, `app/source_control/README_PRODUCT.md`, `app/common/workspace_navigation_catalog.py` and `app/common/workspace_navigation.py`, initially at `197a7f7e598c111592a8ae36388865cd3aacf541`. Analytics, route authorization and source prerequisites were subsequently reviewed against published App RC.16 at `b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6`, specifically the updated product README, navigation catalog and `app/source_control/routes.py`. Both source reviews remain distinct from accepted runtime evidence.
 
-The article still needs the exact admitted App candidate, independent reviewer approval and role-scoped browser UAT for denied access, two-installation isolation, unknown-versus-zero, stale collections and truncated inventory. It remains `draft: true` and is not currently published as an Application stable guide.
+The article still needs the exact admitted App candidate, independent reviewer approval and role-scoped browser UAT for denied access, two-installation isolation, unknown-versus-zero, stale collections, truncated inventory and Analytics prerequisite/selection states. It remains `draft: true` and is not currently published as an Application stable guide.
