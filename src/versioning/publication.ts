@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
-import {existsSync, readFileSync, readdirSync, realpathSync, statSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
+import {realpathSync} from 'node:fs';
 import {join} from 'node:path';
 
 export type PublishedApplicationLine = {
@@ -246,21 +247,22 @@ export function resolveCandidateArticles(
       'article symlink forbidden',
     );
     const bytes = readFileSync(file);
-    candidateGate(
-      'sha256:' + createHash('sha256').update(bytes).digest('hex') === entry.content_sha256,
-      'article bytes differ from reviewed identity',
-    );
+    const digest = 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+    candidateGate(digest === entry.content_sha256, 'article digest mismatch');
     const source = bytes.toString('utf8');
     const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(source)?.[1] ?? '';
     const relative = entry.path.slice(0, -3);
     const id = relative.split('/').at(-1);
+    const fields = frontmatter.split(/\r?\n/);
+    const ids = fields.filter((line) => line.startsWith('id:'));
+    const slugs = fields.filter((line) => line.startsWith('slug:'));
     candidateGate(
       (frontmatter.match(/^draft:.*$/gm) ?? []).length === 1 &&
         /^draft: false$/m.test(frontmatter) &&
-        frontmatter.split(/\r?\n/).filter((line) => line.startsWith('id:')).join('') ===
-          'id: ' + id &&
-        frontmatter.split(/\r?\n/).filter((line) => line.startsWith('slug:')).join('') ===
-          'slug: /' + relative &&
+        ids.length === 1 &&
+        ids[0] === 'id: ' + id &&
+        slugs.length === 1 &&
+        slugs[0] === 'slug: /' + relative &&
         source.includes('**Unreleased / not stable:**') &&
         source.includes(entry.application_tag) &&
         source.includes(entry.application_source_sha),
