@@ -215,9 +215,7 @@ export function resolveCandidateArticles(
       'manifest identity fields must be strings',
     );
     candidateGate(
-      typeof entry.path === 'string' &&
-        conceptualPaths.has(entry.path) &&
-        !paths.has(entry.path),
+      conceptualPaths.has(entry.path) && !paths.has(entry.path),
       'unknown, duplicate or non-editorial article path',
     );
     candidateGate(
