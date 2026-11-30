@@ -180,19 +180,43 @@ function candidateGate(condition: boolean, description: string): void {
 // approval. Reviewers must verify the referenced authority before admission.
 // Only the initial conceptual scope is supported; operational articles require
 // a separately reviewed extension of this contract.
-export function resolveCandidateArticles(root: string = process.cwd()): CandidateArticle[] {
+export function resolveCandidateArticles(
+  root: string = process.cwd(),
+): CandidateArticle[] {
   const raw = readJson(join(root, 'docs', 'CANDIDATE_ARTICLES.json'));
   if (!isObject(raw) || raw.schema_version !== 1 || !Array.isArray(raw.articles)) {
     throw new Error('Docs #142 candidate publication gate: invalid manifest');
   }
   const result: CandidateArticle[] = [];
   const paths = new Set<string>();
+  const conceptualPaths = new Set([
+    'getting-started/introduction.md',
+    'core-concepts/capabilities-providers-instances.md',
+    'core-concepts/committed-evidence.md',
+    'core-concepts/cross-domain-correlation.md',
+    'core-concepts/external-source-authority.md',
+    'core-concepts/governed-operational-workflows.md',
+  ]);
   for (const value of raw.articles) {
     candidateGate(isObject(value), 'invalid article entry');
     const entry = value as CandidateArticle;
     candidateGate(
+      [
+        entry.path,
+        entry.content_sha256,
+        entry.application_tag,
+        entry.application_source_sha,
+        entry.application_image_digest,
+        entry.approval_url,
+        entry.editorial_pr,
+        entry.author,
+        entry.reviewer,
+      ].every((field) => typeof field === 'string'),
+      'manifest identity fields must be strings',
+    );
+    candidateGate(
       typeof entry.path === 'string' &&
-        /^(getting-started|core-concepts)\/[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(entry.path) &&
+        conceptualPaths.has(entry.path) &&
         !paths.has(entry.path),
       'unknown, duplicate or non-editorial article path',
     );
