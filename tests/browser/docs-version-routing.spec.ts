@@ -118,7 +118,9 @@ test('candidate manual exposes only admitted conceptual routes', async ({
     const nodes = flow.locator('.kaori-visual-flow__node');
     expect(await stages.count()).toBeGreaterThanOrEqual(3);
     expect(await nodes.count()).toBeGreaterThanOrEqual(3);
-    await expect(nodes.locator('.kaori-article-icon svg')).toHaveCount(await nodes.count());
+    await expect(nodes.locator('.kaori-article-icon svg')).toHaveCount(
+      await nodes.count(),
+    );
     await expect(flow.locator('.kaori-visual-flow__arrow')).toHaveCount(
       (await stages.count()) - 1,
     );
