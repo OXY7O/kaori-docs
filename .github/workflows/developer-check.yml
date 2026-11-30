@@ -65,7 +65,7 @@ jobs:
           while IFS= read -r path; do
             echo "Changed: $path"
             case "$path" in
-              docs/DOCKER_HUB_OVERVIEW.md|src/*|static/*|content/*|versioned_docs/*|versioned_sidebars/*|versions.json|tests/*|docusaurus.config.ts|sidebars.ts|tsconfig.json|playwright.config.ts|package.json|package-lock.json|.npmrc|.nvmrc|.prettierrc.json|.prettierignore|.github/workflows/*|.devcontainer/*|compose.dev.yml|Dockerfile|.dockerignore|deploy/*|scripts/*)
+              docs/CANDIDATE_ARTICLES.json|docs/DOCKER_HUB_OVERVIEW.md|src/*|static/*|content/*|versioned_docs/*|versioned_sidebars/*|versions.json|tests/*|docusaurus.config.ts|sidebars.ts|tsconfig.json|playwright.config.ts|package.json|package-lock.json|.npmrc|.nvmrc|.prettierrc.json|.prettierignore|.github/workflows/*|.devcontainer/*|compose.dev.yml|Dockerfile|.dockerignore|deploy/*|scripts/*)
                 site=true ;;
               docs/*)
                 # Full Admission checks formatting for internal Docs too.
@@ -440,6 +440,7 @@ jobs:
           grep -Fq 'KAORI Documentation' build/index.html
           test ! -e build/docs/ARCHITECTURE.md
           test ! -e build/docs/CONTENT_SAFETY.md
+          test ! -e build/docs/CANDIDATE_ARTICLES.json
           test ! -e build/.github
           test ! -e build/.devcontainer
           test ! -e build/package.json
