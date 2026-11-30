@@ -5,6 +5,7 @@ docs
 !docs/
 docs/**
 !docs/PUBLISHED_VERSIONS.json
+!docs/CANDIDATE_ARTICLES.json
 node_modules
 build
 .docusaurus

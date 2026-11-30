@@ -6,6 +6,8 @@ draft: true
 sidebar_position: 4
 ---
 
+import {SourceIdentityFlow, RepositorySyncFlow, SourceRevisionFlow} from '../../src/components/editorial/SourceControlVisuals';
+
 > **Editorial status:** Unpublished source-reviewed guide for Docs #144.
 > A staging implementation is not accepted production or stable-release evidence.
 
@@ -34,6 +36,8 @@ One repository can be granted through multiple installations. Do not sum overlap
 
 A complete successful collection may establish an **observed zero**. Pending, failed, revoked, incomplete or superseded collection yields **unknown or partial evidence**, not a verified zero. Retained previous snapshots remain historical when the provider is unavailable.
 
+<SourceIdentityFlow />
+
 ## Task: review installation coverage
 
 1. Sign in using an account authorized for the accepted staging evaluation scope.
@@ -45,6 +49,23 @@ A complete successful collection may establish an **observed zero**. Pending, fa
 
 **Expected result:** an explicitly scoped, read-only installation coverage assessment. The current installation list has a bounded **50-row** limit and must signal truncation rather than advertise organization-wide completeness.
 
+## Repository collection and synchronization boundary
+
+GitHub integration validation and synchronization belong to the
+owning Integrations workspace, not to a Source Control product GET.
+The reviewed source defines a generation-fenced collection: reserve
+an installation generation, collect the exact authorized scope and
+publish only a complete, still-current generation. Failed or
+superseded collection must preserve prior committed evidence.
+Canonical JobExecution records the orchestration outcome.
+
+Webhook ingress and consumption have separate default-off gates
+in the pinned source. A committed transport receipt is not proof
+that a repository refresh completed. No webhook, synchronization
+or provider action is requested by this read-only guide.
+
+<RepositorySyncFlow />
+
 ## Task: inspect recorded repositories
 
 1. Open **Source Control → Repositories** under the permitted installation.
@@ -55,6 +76,8 @@ A complete successful collection may establish an **observed zero**. Pending, fa
 6. Where an exact default-branch SHA appears, check its observation timestamp. The observed branch tip may have changed at GitHub after collection.
 
 **Expected result:** a read-only list of source-qualified committed grants, not a live provider query, Git clone or complete organization inventory.
+
+<SourceRevisionFlow />
 
 ## Interpretation and troubleshooting
 

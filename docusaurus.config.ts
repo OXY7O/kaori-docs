@@ -1,6 +1,9 @@
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
-import {resolvePublishedApplicationDocs} from './src/versioning/publication';
+import {
+  resolveCandidateArticles,
+  resolvePublishedApplicationDocs,
+} from './src/versioning/publication';
 
 // The public build must never enable unverified application-version documentation.
 // Issue #2 permits native article review only in an explicitly opted-in local dev session.
@@ -16,6 +19,22 @@ const versionRoutePreview =
   editorialPreview && process.env.KAORI_DOCS_VERSION_ROUTE_PREVIEW === '1';
 const publishedApplicationDocs = resolvePublishedApplicationDocs();
 const publishedLines = publishedApplicationDocs.map((entry) => entry.line);
+const candidateArticles = resolveCandidateArticles();
+if (candidateArticles.length > 0 && publishedLines.length > 0) {
+  throw new Error(
+    'Docs #142: candidate and stable routing require lifecycle reconciliation',
+  );
+}
+const candidateDocsOptions: Preset.Options['docs'] =
+  candidateArticles.length === 0
+    ? false
+    : {
+        path: 'content',
+        routeBasePath: 'review',
+        sidebarPath: './sidebars.ts',
+        breadcrumbs: true,
+        include: candidateArticles.map((entry) => entry.path),
+      };
 
 const publishedDocsOptions: Preset.Options['docs'] =
   publishedLines.length === 0
@@ -41,13 +60,36 @@ const publishedDocsOptions: Preset.Options['docs'] =
         ),
       };
 
+const buildVersion = process.env.KAORI_DOCS_BUILD_VERSION ?? '';
+const buildSha = process.env.KAORI_DOCS_BUILD_SHA ?? '';
+const validVersion = /^\d+\.\d+\.\d+-rc\.[1-9]\d*$/.test(buildVersion);
+const validSha = /^[a-f0-9]{40}$/.test(buildSha);
+if ((buildVersion || buildSha) && (!validVersion || !validSha)) {
+  throw new Error('Docs build identity requires exact RC version and SHA');
+}
+
 const config: Config = {
+  customFields: {
+    candidateManualPath: candidateArticles.length
+      ? '/review/' + candidateArticles[0].path.slice(0, -3)
+      : '',
+    candidateHasGettingStarted: candidateArticles.some((entry) =>
+      entry.path.startsWith('getting-started/'),
+    ),
+    candidateHasCoreConcepts: candidateArticles.some((entry) =>
+      entry.path.startsWith('core-concepts/'),
+    ),
+    docsBuildVersion: buildVersion ? 'v' + buildVersion : 'development',
+    docsBuildSha: buildSha,
+  },
   title: 'KAORI Documentation',
   tagline: 'Knowledge, Automation, Operations, Resilience & Intelligence',
   url: 'https://docs.kaori.cloud',
   baseUrl: '/',
   favicon: 'branding/kaori-logo.svg',
   trailingSlash: false,
+  scripts: editorialPreview ? [] : [{src: '/analytics.js', defer: true}],
+  clientModules: editorialPreview ? [] : [require.resolve('./src/analytics/client')],
   onBrokenLinks: 'throw',
   i18n: {defaultLocale: 'en', locales: ['en']},
   presets: [
@@ -76,8 +118,9 @@ const config: Config = {
                 sidebarPath: './sidebars.ts',
                 breadcrumbs: true,
               }
-            : publishedDocsOptions,
+            : candidateDocsOptions || publishedDocsOptions,
         blog: false,
+        sitemap: {ignorePatterns: ['/review/**']},
         theme: {customCss: './src/css/custom.css'},
       } satisfies Preset.Options,
     ],
@@ -94,6 +137,15 @@ const config: Config = {
       logo: {alt: 'KAORI logo', src: 'branding/kaori-logo.svg'},
       items: [
         {to: '/', label: 'Overview', position: 'left'},
+        ...(candidateArticles.length > 0 && !editorialPreview
+          ? [
+              {
+                to: '/review/' + candidateArticles[0].path.slice(0, -3),
+                label: 'RC Manual',
+                position: 'left' as const,
+              },
+            ]
+          : []),
         ...(publishedLines.length > 0
           ? [{type: 'docsVersionDropdown' as const, position: 'left' as const}]
           : []),

@@ -22,7 +22,7 @@ test('Introduction uses native, accessible Docusaurus article layout', async ({
     article.getByRole('heading', {level: 1, name: 'Introduction to KAORI'}),
   ).toHaveCount(1);
   await expect(
-    article.getByText('unpublished review draft', {exact: false}),
+    article.getByText(/unpublished review draft|Unreleased \/ not stable/),
   ).toBeVisible();
   await expect(
     article.getByRole('heading', {level: 2, name: 'The capability-first model'}),

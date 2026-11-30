@@ -2,11 +2,14 @@
 id: cross-domain-correlation
 title: Cross-Domain Correlation
 description: Understand how separately sourced evidence may support shared operational context without inventing relationships.
-draft: true
+slug: /core-concepts/cross-domain-correlation
+draft: false
 sidebar_position: 4
 ---
 
-> **Editorial status:** Conceptual review draft only; no current feature availability or specific correlation accuracy is asserted.
+import {ConceptualFlow} from '../../src/components/ArticleVisuals';
+
+> **Unreleased / not stable:** Conceptual editorial review against Application v0.3.0-rc.16 source. Application runtime UAT remains pending; no supported feature, permission or live operational result is asserted.
 
 ## Why correlation matters
 
@@ -29,23 +32,7 @@ KAORI should not invent an impact path merely because a visualization needs an e
 
 ## Conceptual correlation flow
 
-```text
-Source A                 Source B
-   |                        |
-   v                        v
-Committed evidence      Committed evidence
-   |                        |
-   +--------+  +------------+
-            |  |
-            v  v
-    Identity + relationship evidence
-                 |
-                 v
-       Correlated operational context
-                 |
-                 v
-        Scope-aware investigation
-```
+<ConceptualFlow topic="correlation" />
 
 The flow describes an intended method. It is not a screenshot of active data, a dependency graph in use, or a claim that two particular integrations are available.
 
@@ -59,12 +46,10 @@ Without that context, a correlation is an exploratory lead rather than a verifie
 
 A correlated view can help someone understand scope or potential impact, but it does not automatically authorize infrastructure mutation. Any supported operational action still requires permissions, explicit target selection, validation, and audit evidence.
 
-**Source authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/7272c81e495ef8e4d590355f1d1e6c4dd785eb91/docs/product/README.md), especially _Infrastructure Mapping_, _Asset Inventory_, and _Operational Analytics_. Release-specific feature behavior must be reconciled to accepted application evidence before publication.
+**Source authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6/docs/product/README.md), especially _Infrastructure Mapping_, _Asset Inventory_, and _Operational Analytics_. Release-specific feature behavior must be reconciled to accepted application evidence before publication.
 
-## Implementation evidence from KAORI staging
+## Illustrative scenario
 
-KAORI's **Security Posture → Findings** code aggregates authorized, committed Registry vulnerability evidence and Kubernetes runtime bindings. A source CVE observation can be compared with an observed workload binding, but the implementation differentiates **strong immutable digest** matches from weaker mutable-image-reference matches. Runtime-binding counts are not automatically application-owner counts.
+Suppose a registry records an immutable artifact identity and a runtime source records a workload reference. A supported identity binding could establish a relationship; matching mutable names alone cannot. Neither the relationship nor a vulnerability observation establishes complete risk coverage.
 
-The read model explicitly cannot infer coverage for unsupported workloads, hosts, networks, or unmapped ownership. Users with the aggregate `security_posture.view` permission do not automatically receive source Registry records without the separate `artifact_registry.view` permission.
-
-**Source-reviewed staging implementation:** `app/security_posture/README.md` and `app/artifact_registry/routes.py` at `OXY7O/KAORI` staging commit `7272c81e495ef8e4d590355f1d1e6c4dd785eb91`. This is a scoped, source-backed correlation example, not a guarantee of globally complete security findings.
+This is a fictional example of the principle, not a verified App workflow or an instruction to change infrastructure.

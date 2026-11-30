@@ -2,11 +2,14 @@
 id: external-source-authority
 title: External Source Authority
 description: Distinguish an external provider's authoritative data and execution from KAORI's normalized operational context.
-draft: true
+slug: /core-concepts/external-source-authority
+draft: false
 sidebar_position: 2
 ---
 
-> **Editorial status:** Review draft, not approved for an application version or public publication.
+import {ConceptualFlow} from '../../src/components/ArticleVisuals';
+
+> **Unreleased / not stable:** Conceptual editorial review against Application v0.3.0-rc.16 source. Application runtime UAT remains pending; no supported feature, permission or live operational result is asserted.
 
 ## Who owns the source of truth?
 
@@ -19,6 +22,8 @@ This preserves a simple boundary:
 - **The external system:** owns its data, state transitions, and provider-specific execution semantics.
 - **The integration adapter:** reads supported provider information within an explicit contract and scope, and reports collection outcomes.
 - **KAORI:** normalizes and commits evidence, correlates supported relationships, presents operational context, and governs supported workflows.
+
+<ConceptualFlow topic="authority" />
 
 ## Provider state versus KAORI state
 
@@ -44,10 +49,10 @@ These questions are especially important when a dashboard combines information f
 
 A visible action should not directly imply permission to change provider state. KAORI may orchestrate a separately admitted workflow, but the relevant provider or external engine still executes within its own contract. Target scope, authorization, validation, recorded outcome, and audit evidence are mandatory boundaries for any supported mutation.
 
-**Source authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/7272c81e495ef8e4d590355f1d1e6c4dd785eb91/docs/product/README.md), especially _Platform Boundary_, _Honest operational state_, and _Visibility before mutation_. No provider support matrix is asserted by this draft.
+**Source authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6/docs/product/README.md), especially _Platform Boundary_, _Honest operational state_, and _Visibility before mutation_. No provider support matrix is asserted by this draft.
 
-## Implementation evidence from KAORI staging
+## Illustrative scenario
 
-KAORI's Integrations module uses provider-neutral registry and adapter contracts, with bindings to managed assets instead of provider-to-provider foreign keys. For example, the **Kubernetes API** remains authoritative for resource state while the committed **Kubernetes Inventory** read path uses normalized database snapshots. Similarly, a registry provider remains authoritative for repository and artifact state while KAORI's Registry domain records source-qualified inventory and scan evidence.
+Suppose an external inventory source becomes unavailable. Its previously observed resources can still inform historical context, but the source outage does not establish resource failure. Any current-state conclusion must respect the provider's authority and the evidence limits.
 
-**Source-reviewed staging implementation:** `app/integrations/README.md` and `app/kubernetes/inventory/README.md` at `OXY7O/KAORI` staging commit `7272c81e495ef8e4d590355f1d1e6c4dd785eb91`. This is code-level staging evidence, not a claim that every configured provider is ready or that any source was contacted during this documentation review.
+This is a fictional example of the principle, not a verified App workflow or an instruction to change infrastructure.

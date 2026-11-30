@@ -136,7 +136,7 @@ test('documentation home is accurate and accessible at six viewports and two the
 
 test('release-neutral RC review is reachable while versioned guides remain withheld', async ({
   page,
-}) => {
+}, testInfo) => {
   await page.goto('/');
   const preview = page.getByRole('link', {
     name: 'Read the RC conceptual walkthrough',
@@ -156,7 +156,54 @@ test('release-neutral RC review is reachable while versioned guides remain withh
       name: 'Four questions for every investigation',
     }),
   ).toBeVisible();
-  await expect(page.locator('ol > li')).toHaveCount(4);
+  const cards = page.locator('.kaori-article-concepts > li');
+  await expect(cards).toHaveCount(4);
+  await expect(cards.locator('svg')).toHaveCount(4);
+  await expect(page.locator('.kaori-article-callout')).toBeVisible();
+  await expect(page.locator('.kaori-article-figure')).toBeVisible();
+  await expect(page.locator('.kaori-article-figure figcaption')).toContainText(
+    'not verified dependencies',
+  );
+  const table = page.getByRole('table');
+  await expect(table).toBeVisible();
+  const geometry = await page.evaluate(() => {
+    const grid = document.querySelector<HTMLElement>('.kaori-article-concepts')!;
+    const items = Array.from(grid.children, (item) => item.getBoundingClientRect());
+    const figure = document.querySelector<HTMLElement>('.kaori-article-figure')!;
+    const table = document.querySelector<HTMLElement>('table')!;
+    const title = document.querySelector<HTMLElement>('main h1')!;
+    const callout = document.querySelector<HTMLElement>('.kaori-article-callout')!;
+    const bounds = [grid, figure, table, callout].map((node) =>
+      node.getBoundingClientRect(),
+    );
+    return {
+      display: getComputedStyle(grid).display,
+      marker: getComputedStyle(grid).listStyleType,
+      border: getComputedStyle(grid.children[0]).borderTopWidth,
+      columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+      sameRow: Math.abs(items[0].top - items[1].top) <= 1,
+      rowHeightsMatch: Math.abs(items[0].height - items[1].height) <= 1,
+      aligned: bounds.every(
+        (rect) =>
+          Math.abs(rect.left - bounds[0].left) <= 2 &&
+          Math.abs(rect.right - bounds[0].right) <= 2,
+      ),
+      titleSize: parseFloat(getComputedStyle(title).fontSize),
+      bodySize: parseFloat(getComputedStyle(callout).fontSize),
+    };
+  });
+  const compact = (page.viewportSize()?.width ?? 0) <= 600;
+  expect(geometry.display).toBe('grid');
+  expect(geometry.marker).toBe('none');
+  expect(geometry.border).toBe('1px');
+  expect(geometry.columns).toBe(compact ? 1 : 2);
+  expect(geometry.sameRow).toBe(!compact);
+  if (!compact) {
+    expect(geometry.rowHeightsMatch).toBe(true);
+  }
+  expect(geometry.aligned, 'Article visuals share both edges').toBe(true);
+  expect(geometry.titleSize).toBeLessThanOrEqual(28);
+  expect(geometry.bodySize).toBe(15);
   await expect(
     page.getByRole('heading', {
       level: 2,
@@ -165,6 +212,18 @@ test('release-neutral RC review is reachable while versioned guides remain withh
   ).toBeVisible();
   await expect(page.getByRole('searchbox')).toHaveCount(0);
   await expect(page.getByRole('link', {name: /KAORI v0\.3/i})).toHaveCount(0);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow, 'RC review has no horizontal overflow').toBeLessThanOrEqual(1);
+  const scan = await new AxeBuilder({page})
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(scan.violations, JSON.stringify(scan.violations, null, 2)).toEqual([]);
+  await page.screenshot({
+    path: testInfo.outputPath('kaori-docs-rc-review.png'),
+    fullPage: true,
+  });
   await page.getByRole('link', {name: 'Return to Documentation Home'}).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(
