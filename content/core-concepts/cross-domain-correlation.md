@@ -7,6 +7,8 @@ draft: false
 sidebar_position: 4
 ---
 
+import {ConceptualFlow} from '../../src/components/ArticleVisuals';
+
 > **Unreleased / not stable:** Conceptual editorial review against Application v0.3.0-rc.16 source. Application runtime UAT remains pending; no supported feature, permission or live operational result is asserted.
 
 ## Why correlation matters
@@ -30,23 +32,7 @@ KAORI should not invent an impact path merely because a visualization needs an e
 
 ## Conceptual correlation flow
 
-```text
-Source A                 Source B
-   |                        |
-   v                        v
-Committed evidence      Committed evidence
-   |                        |
-   +--------+  +------------+
-            |  |
-            v  v
-    Identity + relationship evidence
-                 |
-                 v
-       Correlated operational context
-                 |
-                 v
-        Scope-aware investigation
-```
+<ConceptualFlow topic="correlation" />
 
 The flow describes an intended method. It is not a screenshot of active data, a dependency graph in use, or a claim that two particular integrations are available.
 
