@@ -1271,3 +1271,91 @@ html[data-theme='dark'] {
 .theme-doc-markdown.markdown :is(p, li, td, blockquote) a:not(.hash-link):hover {
   text-decoration-thickness: 0.12em;
 }
+
+/* Conceptual learning figures: adapt to actual article width, not viewport width. */
+.kaori-visual-flow {
+  container-type: inline-size;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+  padding: 1rem;
+}
+.kaori-visual-flow__title {
+  color: var(--ifm-font-color-base);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.kaori-visual-flow .kaori-visual-flow__stages {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kaori-visual-flow__stages > li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
+}
+.kaori-visual-flow__stages > li::marker {
+  content: '';
+}
+.kaori-visual-flow__group {
+  display: grid;
+  min-width: 0;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.kaori-visual-flow__node {
+  align-items: center;
+  padding: 0.65rem;
+}
+.kaori-visual-flow__node > div {
+  min-width: 0;
+}
+.kaori-visual-flow__node strong {
+  display: block;
+  color: var(--ifm-font-color-base);
+  line-height: 1.35;
+}
+.kaori-visual-flow__arrow {
+  display: grid;
+  flex: none;
+  align-self: center;
+  place-items: center;
+  height: 1.5rem;
+  color: var(--kaori-docs-accent);
+}
+.kaori-visual-flow__arrow svg {
+  transform: rotate(90deg);
+}
+@container (min-width: 420px) {
+  .kaori-visual-flow__group[data-parallel='true'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 560px) {
+  .kaori-visual-flow .kaori-visual-flow__stages[data-layout='linear'] {
+    flex-direction: row;
+  }
+  .kaori-visual-flow__stages[data-layout='linear'] > li {
+    flex: 1 1 0;
+    flex-direction: row;
+  }
+  .kaori-visual-flow__stages[data-layout='linear'] .kaori-visual-flow__group {
+    flex: 1;
+  }
+  .kaori-visual-flow__stages[data-layout='linear'] .kaori-visual-flow__node {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .kaori-visual-flow__stages[data-layout='linear'] .kaori-visual-flow__arrow {
+    width: 1.5rem;
+  }
+  .kaori-visual-flow__stages[data-layout='linear'] .kaori-visual-flow__arrow svg {
+    transform: none;
+  }
+}
