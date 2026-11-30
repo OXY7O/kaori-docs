@@ -21,7 +21,9 @@ const publishedApplicationDocs = resolvePublishedApplicationDocs();
 const publishedLines = publishedApplicationDocs.map((entry) => entry.line);
 const candidateArticles = resolveCandidateArticles();
 if (candidateArticles.length > 0 && publishedLines.length > 0) {
-  throw new Error('Docs #142: candidate and stable routing require lifecycle reconciliation');
+  throw new Error(
+    'Docs #142: candidate and stable routing require lifecycle reconciliation',
+  );
 }
 const candidateDocsOptions: Preset.Options['docs'] =
   candidateArticles.length === 0
