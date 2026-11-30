@@ -135,3 +135,16 @@ subject to independent admission PR review and exact protected Full Admission.
 All other articles remain **HOLD**. No stable publication, runtime-qualified
 guide, search or human acceptance is authorized by this register. Signed RC
 delivery and actual browser UAT remain downstream.
+
+## Visual-only revision of first candidate batch — #194
+
+The maintainer requested visual learning aids on RC.22. The
+[owner instruction](https://github.com/OXY7O/kaori-docs/issues/150#issuecomment-7270115828)
+is limited to the same six conceptual articles. The existing editorial PRs
+#185 and #186 remain provenance for the reviewed prose. The revised manifest
+pins the exact article bytes after replacing ASCII diagrams with native MDX
+figures and adding visual summaries of the source and workflow boundaries.
+Shared component source and figure labels require fresh independent review
+and the exact merged-SHA Full Admission, including responsive geometry,
+accessibility and screenshot evidence. No additional articles, provider support,
+operational steps, stable applicability or Human UAT are implied.
