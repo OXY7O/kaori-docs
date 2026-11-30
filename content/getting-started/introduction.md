@@ -8,6 +8,8 @@ description: Learn how KAORI connects authoritative infrastructure sources, comm
 draft: false
 ---
 
+import {ConceptualFlow} from '../../src/components/ArticleVisuals';
+
 > **Unreleased / not stable:** This introduction explains KAORI's design principles for editorial review. Source reviewed against Application v0.3.0-rc.16; Application runtime UAT is pending. It does not establish supported features, permissions, deployment readiness, or stable release applicability.
 
 KAORI is an extensible **infrastructure operations platform** that brings visibility, operational context, analytics, reporting, and governance together across integrated infrastructure assets. It helps teams interpret information from multiple systems without replacing the tools that own that information.
@@ -69,18 +71,7 @@ For example, **Integrations → Registry → Harbor** describes the hierarchy, n
 
 The flow below is **conceptual**, not a live architecture diagram, environment inventory, or released-capability guarantee.
 
-```text
-External authoritative systems
-         |
-         v
-KAORI adapters: scope, identity, normalization, provenance
-         |
-         v
-Committed evidence: observed state, collection time, outcome
-         |
-         v
-Cross-domain context: supported correlations and governance
-```
+<ConceptualFlow topic="introduction" />
 
 **Accessible reading order:** External providers remain authoritative for their data and execution. KAORI adapters normalize observations with explicit scope and provenance. Committed evidence records what was actually observed. Supported cross-domain relationships may then inform operational context and governed decisions.
 
@@ -124,4 +115,4 @@ These principles are version-neutral. Exact UI routes, supported providers, perm
 
 Return to the [Documentation Home](/) for the documentation catalog and orientation. Additional topics become available in the candidate manual only after individual editorial and publication review. Operational task guides require accepted runtime evidence; stable version-qualified documentation remains separately governed.
 
-**Source authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6/docs/product/README.md), reviewed at the published [Application v0.3.0-rc.16](https://github.com/OXY7O/KAORI/releases/tag/v0.3.0-rc.16) source. The example and text diagram are conceptual original prose, not live operational evidence. The Application candidate is distinct from the Docs artifact RC.
+**Source authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6/docs/product/README.md), reviewed at the published [Application v0.3.0-rc.16](https://github.com/OXY7O/KAORI/releases/tag/v0.3.0-rc.16) source. The example and visual diagram are conceptual original material, not live operational evidence. The Application candidate is distinct from the Docs artifact RC.
