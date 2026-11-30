@@ -6,7 +6,7 @@ draft: true
 sidebar_position: 5
 ---
 
-> **Editorial status:** Review draft. The workflow described here is conceptual and is not an instruction to change live infrastructure.
+> **Unreleased / not stable:** Conceptual editorial review against Application v0.3.0-rc.16 source. Application runtime UAT remains pending; no supported feature, permission or live operational result is asserted.
 
 ## Seeing is not changing
 
@@ -45,12 +45,10 @@ A release-qualified operational guide should explain prerequisites, supported sc
 
 The fact that a provider exposes an API is not, by itself, a reason to expose that operation in KAORI.
 
-**Source authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/7272c81e495ef8e4d590355f1d1e6c4dd785eb91/docs/product/README.md), especially _Centralized Operational Activities_, _Administration, Governance, and Audit_, and _Visibility before mutation_. Feature-level behavior must be linked to the accepted application implementation and release before publishing.
+**Source authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6/docs/product/README.md), especially _Centralized Operational Activities_, _Administration, Governance, and Audit_, and _Visibility before mutation_. Feature-level behavior must be linked to the accepted application implementation and release before publishing.
 
-## Implementation evidence from KAORI staging
+## Illustrative scenario
 
-The **Artifact Registry** uses separate permissions for read-only inspection (`artifact_registry.view`) and manual evidence synchronization (`artifact_registry.sync`). Its Security Sync action dispatches an explicitly registered background job and can return **Queued**, **Already Active**, **Could Not Start**, or worker-unavailable feedback. An accepted dispatch is not proof that a registry scan ran or that all findings were collected. The synchronization path is read-only toward providers and preserves operational activity evidence.
+Suppose a permitted operator requests a supported background collection. Authorization and dispatch are distinct from execution and committed results. A queued request does not prove success, and permission to view the resulting evidence does not grant permission to change the source.
 
-In the **Access** domain, `roles.view` and `roles.manage` distinguish registry inspection from custom-role mutation; protected default roles cannot be directly edited or deleted. The server enforces permissions instead of relying on UI visibility.
-
-**Source-reviewed staging implementation:** `app/artifact_registry/routes.py`, `app/access/README.md`, and `docs/rbac/README.md` at `OXY7O/KAORI` staging commit `7272c81e495ef8e4d590355f1d1e6c4dd785eb91`. These examples are staging implementation evidence and do not replace release-specific authorization and UAT.
+This is a fictional example of the principle, not a verified App workflow or an instruction to change infrastructure.
