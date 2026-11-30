@@ -2,7 +2,8 @@
 id: cross-domain-correlation
 title: Cross-Domain Correlation
 description: Understand how separately sourced evidence may support shared operational context without inventing relationships.
-draft: true
+slug: /core-concepts/cross-domain-correlation
+draft: false
 sidebar_position: 4
 ---
 
