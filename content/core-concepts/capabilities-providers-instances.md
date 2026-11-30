@@ -2,7 +2,8 @@
 id: capabilities-providers-instances
 title: Capabilities, Providers, and Instances
 description: Learn the KAORI capability-first information architecture without confusing providers with product capabilities.
-draft: true
+slug: /core-concepts/capabilities-providers-instances
+draft: false
 sidebar_position: 1
 ---
 
