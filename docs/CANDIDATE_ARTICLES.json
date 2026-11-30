@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "articles": [
+    {
+      "path": "getting-started/introduction.md",
+      "content_sha256": "sha256:4da59262592b0c4d7e80e3c357a79b03a0599a076c57792c1f1550d9ab026f66",
+      "application_tag": "v0.3.0-rc.16",
+      "application_source_sha": "b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6",
+      "application_image_digest": "sha256:797e12560251021dc144716599dba06a94dfcfe1f335558bd8fe52ca37d44054",
+      "approval_url": "https://github.com/OXY7O/kaori-docs/issues/150#issuecomment-7270115828",
+      "editorial_pr": "https://github.com/OXY7O/kaori-docs/pull/185",
+      "author": "lethisa",
+      "reviewer": "donibawono",
+      "rights": "approved-original-prose",
+      "scope": "source-reviewed-editorial"
+    },
+    {
+      "path": "core-concepts/capabilities-providers-instances.md",
+      "content_sha256": "sha256:29b4f6db07c6570e89620d4ae5acf296aa3ccdca9c67975c59a42102de7e8243",
+      "application_tag": "v0.3.0-rc.16",
+      "application_source_sha": "b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6",
+      "application_image_digest": "sha256:797e12560251021dc144716599dba06a94dfcfe1f335558bd8fe52ca37d44054",
+      "approval_url": "https://github.com/OXY7O/kaori-docs/issues/150#issuecomment-7270115828",
+      "editorial_pr": "https://github.com/OXY7O/kaori-docs/pull/186",
+      "author": "lethisa",
+      "reviewer": "donibawono",
+      "rights": "approved-original-prose",
+      "scope": "source-reviewed-editorial"
+    },
+    {
+      "path": "core-concepts/external-source-authority.md",
+      "content_sha256": "sha256:d0aa3888955de54af1c3afb508ccdb8621c72f168b934a22c5a4372bc86f8035",
+      "application_tag": "v0.3.0-rc.16",
+      "application_source_sha": "b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6",
+      "application_image_digest": "sha256:797e12560251021dc144716599dba06a94dfcfe1f335558bd8fe52ca37d44054",
+      "approval_url": "https://github.com/OXY7O/kaori-docs/issues/150#issuecomment-7270115828",
+      "editorial_pr": "https://github.com/OXY7O/kaori-docs/pull/186",
+      "author": "lethisa",
+      "reviewer": "donibawono",
+      "rights": "approved-original-prose",
+      "scope": "source-reviewed-editorial"
+    },
+    {
+      "path": "core-concepts/committed-evidence.md",
+      "content_sha256": "sha256:4f01a035c6abc4a718c3ceba824a67ab18d94b53339adfdc7c229b9a7987ff0a",
+      "application_tag": "v0.3.0-rc.16",
+      "application_source_sha": "b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6",
+      "application_image_digest": "sha256:797e12560251021dc144716599dba06a94dfcfe1f335558bd8fe52ca37d44054",
+      "approval_url": "https://github.com/OXY7O/kaori-docs/issues/150#issuecomment-7270115828",
+      "editorial_pr": "https://github.com/OXY7O/kaori-docs/pull/186",
+      "author": "lethisa",
+      "reviewer": "donibawono",
+      "rights": "approved-original-prose",
+      "scope": "source-reviewed-editorial"
+    },
+    {
+      "path": "core-concepts/cross-domain-correlation.md",
+      "content_sha256": "sha256:1239084294a37b95e8f59497486f78df174f42efc2bfdac93e7fba8e35a0d5e6",
+      "application_tag": "v0.3.0-rc.16",
+      "application_source_sha": "b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6",
+      "application_image_digest": "sha256:797e12560251021dc144716599dba06a94dfcfe1f335558bd8fe52ca37d44054",
+      "approval_url": "https://github.com/OXY7O/kaori-docs/issues/150#issuecomment-7270115828",
+      "editorial_pr": "https://github.com/OXY7O/kaori-docs/pull/186",
+      "author": "lethisa",
+      "reviewer": "donibawono",
+      "rights": "approved-original-prose",
+      "scope": "source-reviewed-editorial"
+    },
+    {
+      "path": "core-concepts/governed-operational-workflows.md",
+      "content_sha256": "sha256:7a85997daf825d9643c396a7a930e9bbf547faadf83b1f205594d88a901b4747",
+      "application_tag": "v0.3.0-rc.16",
+      "application_source_sha": "b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6",
+      "application_image_digest": "sha256:797e12560251021dc144716599dba06a94dfcfe1f335558bd8fe52ca37d44054",
+      "approval_url": "https://github.com/OXY7O/kaori-docs/issues/150#issuecomment-7270115828",
+      "editorial_pr": "https://github.com/OXY7O/kaori-docs/pull/186",
+      "author": "lethisa",
+      "reviewer": "donibawono",
+      "rights": "approved-original-prose",
+      "scope": "source-reviewed-editorial"
+    }
+  ]
+}

@@ -6,6 +6,8 @@ draft: true
 sidebar_position: 6
 ---
 
+import {SecurityEvidenceFlow, SecurityFreshnessFlow, SecurityInvestigationFlow} from '../../src/components/editorial/SecurityVisuals';
+
 > **Editorial status:** Unpublished source-reviewed draft for Docs #148.
 > Staging source is not an accepted live scanner assessment or stable release.
 
@@ -15,12 +17,14 @@ sidebar_position: 6
 
 Security can correlate evidence only when the relevant source and permission boundaries have been qualified. A finding is not proof of exploitability, complete coverage, ownership of an application or a running workload with that immutable digest.
 
+<SecurityEvidenceFlow />
+
 ## Permissions and navigation
 
 - **Security → Overview:** Read-only Security Snapshot, Exposure Analysis and qualified source context.
 - **Security → Findings:** Detailed grouped CVE investigation, filters, pagination and source-qualified impact links.
 
-Both routes require `security_posture.view`. Reading source-specific Artifact Registry Security details requires the additional `artifact_registry.view` permission. An Assurance reader cannot inherit access to Registry data solely from the aggregate Security role.
+Both routes require `security_posture.view`. Reading source-specific Artifact Registry Security details requires the additional `artifact_registry.view` permission. A Security-only viewer without Registry permission receives qualified unavailable or unknown states, not Registry SQL data or impact details. An Assurance reader cannot inherit access to Registry data solely from the aggregate Security role.
 
 Source catalog visibility and actual runtime access must be verified with an accepted application candidate. Intelligence, Reports and Integration links also retain their independent permissions.
 
@@ -46,6 +50,8 @@ Source catalog visibility and actual runtime access must be verified with an acc
 
 **Expected result:** a bounded read-only investigation of current committed evidence. Normal GET requests do not launch scans, synchronize sources or mutate workloads.
 
+<SecurityInvestigationFlow />
+
 ## Interpret missing and stale evidence
 
 - **No eligible Registry integration:** Security cannot invent a scan or assert absence of vulnerabilities.
@@ -57,6 +63,20 @@ Source catalog visibility and actual runtime access must be verified with an acc
 - **Source permission denied:** The user may see an authorized aggregate but not Registry impact details.
 
 A successful Security page response is not a live provider request or validation of current container runtime. Scanner freshness, Registry synchronization, Security View refresh and runtime correlation represent different operations.
+
+A successful security collection job may reuse unchanged scanner reports.
+The oldest qualified scan timestamp, not the job completion time, determines
+the source-defined 24-hour freshness window. Runtime correlation separately
+qualifies committed input generations; Inputs Changed cannot be cleared by
+a table refresh or security collection alone.
+
+<SecurityFreshnessFlow />
+
+Strong immutable digest bindings and weaker mutable reference bindings
+must remain distinct. Runtime binding counts describe observed container
+relationships, not a deduplicated application ownership count. Central
+Intelligence owns recommendations, alerts and accepted-risk decisions;
+Reports owns publication.
 
 ## Troubleshooting and safety
 
