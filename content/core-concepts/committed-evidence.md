@@ -2,11 +2,14 @@
 id: committed-evidence
 title: Committed Evidence
 description: Interpret source provenance, observation time, freshness, scope and unavailable operational state.
-draft: true
+slug: /core-concepts/committed-evidence
+draft: false
 sidebar_position: 3
 ---
 
-> **Editorial status:** Review draft. This describes the architectural principle, not live production telemetry or a specific application release.
+import {ConceptualFlow} from '../../src/components/ArticleVisuals';
+
+> **Unreleased / not stable:** Conceptual editorial review against Application v0.3.0-rc.16 source. Application runtime UAT remains pending; no supported feature, permission or live operational result is asserted.
 
 ## What is committed evidence?
 
@@ -31,21 +34,7 @@ A timestamp alone cannot establish completeness. A successful collection step al
 
 ## Conceptual evidence path
 
-```text
-Provider observation
-      |
-      v
-Collection scope + source identity
-      |
-      v
-Normalization and validation
-      |
-      v
-Committed observation + provenance
-      |
-      v
-Operational view / correlation / report
-```
+<ConceptualFlow topic="evidence" />
 
 This is a conceptual path. It does not assert a specific database table, event schema, provider configuration, or running collection schedule.
 
@@ -61,12 +50,10 @@ An infrastructure asset may have a previously committed inventory record while i
 
 Before acting, verify the source scope, observation freshness, authorization, and current operational boundary.
 
-**Source authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/main/docs/product/README.md), especially _Asset Inventory_, _Operational Analytics_, _Reporting and Historical Context_, and _Honest operational state_. Specific implementation details require separate accepted application evidence.
+**Source authority:** [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/b192af454ff0bbbbc9fd6e07296842f1b5ce5fa6/docs/product/README.md), especially _Asset Inventory_, _Operational Analytics_, _Reporting and Historical Context_, and _Honest operational state_. Specific implementation details require separate accepted application evidence.
 
-## Implementation evidence from KAORI staging
+## Illustrative scenario
 
-The Kubernetes inventory implementation uses a **committed generation** marker: `ClusterInventory.collected_at`. Lists, filters, summaries, details and topology are constrained to the same current committed generation rather than mixing partially refreshed records. Its ordinary inventory page reads the database; it does not silently invoke a Kubernetes API request when the user filters a table.
+Suppose a refresh fails after an earlier successful observation. The last committed evidence may remain useful for historical investigation, but it must not be interpreted as a fresh successful collection. The collection failure and the observation's age are distinct facts.
 
-The Artifact Registry Security read model similarly distinguishes its last usable successful scan from newer failed attempts. Retaining last-good data after a failure is useful, but does **not** make it fresh or complete.
-
-**Source-reviewed staging implementation:** `app/kubernetes/inventory/README.md` and `app/security_posture/README.md` at `OXY7O/KAORI` staging commit `7272c81e495ef8e4d590355f1d1e6c4dd785eb91`. Avoid interpreting an empty result as an infrastructure-wide green state.
+This is a fictional example of the principle, not a verified App workflow or an instruction to change infrastructure.

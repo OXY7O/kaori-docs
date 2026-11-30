@@ -6,6 +6,8 @@ draft: true
 sidebar_position: 8
 ---
 
+import {IntelligenceEvidenceFlow, AcceptedRiskFlow, AutomationGovernanceFlow} from '../../src/components/editorial/IntelligenceVisuals';
+
 > **Editorial status:** Unpublished Intelligence operator draft.
 > Reviewed against the Application RC.3 source for Docs #159.
 > Provider UAT, role-scoped browser behavior, and public RC
@@ -29,6 +31,8 @@ An Intelligence result is meaningful only when its
 source, impacted asset, collection time, scope and
 evaluation status are qualified. A rule definition is
 not proof that the provider or evaluator is running.
+
+<IntelligenceEvidenceFlow />
 
 ## Menus and access boundaries
 
@@ -73,8 +77,9 @@ scope, governance state and additional worker gates.
    findings and Rule Catalog posture.
 3. Inspect evidence freshness. The source
    describes a **24-hour committed Inventory**
-   qualification; the displayed status is not
-   proof of a live provider query.
+   qualification; this does not qualify security,
+   metrics or analytics freshness independently.
+   The displayed status is not proof of a live provider query.
 4. Follow the available workspace links rather
    than inferring implementation from a card
    title or summary count.
@@ -166,6 +171,8 @@ only through authorized governance
 routes and separately accepted UAT.
 No permanent silent suppressions.
 
+<AcceptedRiskFlow />
+
 ## Task: examine Alert Intelligence
 
 1. Open **Intelligence → Alert Intelligence**.
@@ -230,6 +237,8 @@ prepared without opening provider
 execution. These are governance
 mutations with their own permissions;
 they are not ordinary read-only actions.
+
+<AutomationGovernanceFlow />
 
 Infrastructure execution is **default
 deny**, with source gate
