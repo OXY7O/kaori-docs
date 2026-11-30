@@ -26,7 +26,9 @@ test('opt-in native version route preview remains clearly unreleased', async ({p
   await expect(
     page.getByRole('heading', {level: 1, name: 'Introduction to KAORI'}),
   ).toBeVisible();
-  await expect(page.getByText(/unpublished review draft|Unreleased \/ not stable/)).toBeVisible();
+  await expect(
+    page.getByText(/unpublished review draft|Unreleased \/ not stable/),
+  ).toBeVisible();
   await expect(page.getByText(/Unreleased/i).first()).toBeVisible();
 });
 
@@ -47,11 +49,17 @@ test('footer identifies the immutable Docs build', async ({page}) => {
   expect(fits).toBe(true);
 });
 
-test('candidate manual exposes only admitted conceptual routes', async ({page, request}) => {
+test('candidate manual exposes only admitted conceptual routes', async ({
+  page,
+  request,
+}) => {
   test.skip(process.env.KAORI_DOCS_EDITORIAL_PREVIEW === '1', 'Public static build only');
   const articles = resolveCandidateArticles();
   const allowed = new Set(articles.map((entry) => '/review/' + entry.path.slice(0, -3)));
   await page.goto('/');
+  if (allowed.size > 0 && (page.viewportSize()?.width ?? 0) < 997) {
+    await page.getByRole('button', {name: 'Toggle navigation bar'}).click();
+  }
   await expect(page.getByRole('link', {name: 'RC Manual', exact: true})).toHaveCount(
     allowed.size > 0 ? 1 : 0,
   );
@@ -75,7 +83,9 @@ test('candidate manual exposes only admitted conceptual routes', async ({page, r
   for (const route of allowed) {
     await page.goto(route);
     const article = page.locator('article');
-    await expect(article.getByText('Unreleased / not stable:', {exact: false})).toBeVisible();
+    await expect(
+      article.getByText('Unreleased / not stable:', {exact: false}),
+    ).toBeVisible();
     await expect(article.getByRole('heading', {level: 1})).toHaveCount(1);
     await expect(page.getByRole('searchbox')).toHaveCount(0);
     const overflow = await page.evaluate(
