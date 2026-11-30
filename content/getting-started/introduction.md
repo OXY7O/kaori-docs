@@ -5,7 +5,7 @@ sidebar_label: Introduction
 sidebar_position: 1
 slug: /getting-started/introduction
 description: Learn how KAORI connects authoritative infrastructure sources, committed evidence, and governed operational context.
-draft: true
+draft: false
 ---
 
 > **Unreleased / not stable:** This introduction explains KAORI's design principles for editorial review. Source reviewed against Application v0.3.0-rc.16; Application runtime UAT is pending. It does not establish supported features, permissions, deployment readiness, or stable release applicability.
