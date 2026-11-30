@@ -21,18 +21,18 @@ type Concept = {
 
 export function ConceptCards({items}: {items: Concept[]}) {
   return (
-    <ol className="kaori-article-concepts">
+    <ol className="kaori-article-concepts" role="list">
       {items.map((item, index) => (
         <li key={item.title}>
           <div className="kaori-article-card-top">
             <span className="kaori-article-icon">
-              <DocsIcon name={item.icon} size={24} />
+              <DocsIcon name={item.icon} size={20} />
             </span>
-            <span className="kaori-article-number">
+            <h3>{item.title}</h3>
+            <span className="kaori-article-number" aria-hidden="true">
               {String(index + 1).padStart(2, '0')}
             </span>
           </div>
-          <h3>{item.title}</h3>
           <p className="kaori-article-question">{item.question}</p>
           <p>{item.description}</p>
         </li>
