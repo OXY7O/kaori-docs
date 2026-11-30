@@ -966,3 +966,142 @@ html[data-theme='dark'] {
     white-space: normal;
   }
 }
+
+/* Native article visuals: reuse the existing Violet/Infima tokens. */
+.kaori-article-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  margin-block: 1.25rem 1.75rem;
+  padding: 1rem;
+  border: 1px solid var(--kaori-docs-outline-strong);
+  border-inline-start: 3px solid var(--kaori-docs-accent);
+  border-radius: 8px;
+  background: var(--kaori-docs-card);
+  color: var(--kaori-docs-secondary);
+}
+.kaori-article-callout > div {
+  min-width: 0;
+}
+.kaori-article-callout p:last-child {
+  margin-bottom: 0;
+}
+.kaori-article-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--kaori-docs-soft);
+  color: var(--kaori-docs-accent);
+}
+.markdown .kaori-article-concepts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-block: 1.25rem 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.markdown .kaori-article-concepts > li {
+  min-width: 0;
+  margin: 0;
+  padding: 1.15rem;
+  border: 1px solid var(--kaori-docs-outline-strong);
+  border-radius: 12px;
+  background: var(--kaori-docs-card);
+}
+.kaori-article-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.85rem;
+}
+.kaori-article-number {
+  color: var(--kaori-docs-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.markdown .kaori-article-concepts h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+.markdown .kaori-article-concepts p {
+  margin: 0;
+  color: var(--kaori-docs-secondary);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+.markdown .kaori-article-concepts .kaori-article-question {
+  margin-bottom: 0.45rem;
+  color: var(--ifm-font-color-base);
+  font-weight: 650;
+}
+.kaori-article-figure {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.5rem 0;
+  padding: clamp(0.85rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--kaori-docs-outline-strong);
+  border-radius: 12px;
+  background: var(--kaori-docs-card);
+}
+.kaori-article-sources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.kaori-article-node {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem;
+  border: 1px solid var(--kaori-docs-outline-strong);
+  border-radius: 8px;
+  background: var(--kaori-docs-muted-surface);
+  font-size: 0.83rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.kaori-article-sources .kaori-article-node {
+  flex-direction: column;
+  text-align: center;
+}
+.kaori-article-node svg {
+  flex: none;
+  color: var(--kaori-docs-accent);
+}
+.kaori-article-node--focus {
+  border-color: var(--kaori-docs-accent);
+  background: var(--kaori-docs-soft);
+}
+.kaori-article-node small {
+  display: block;
+  color: var(--kaori-docs-secondary);
+  font-size: 0.78rem;
+}
+.kaori-article-connector {
+  justify-self: center;
+  height: 1rem;
+  border-inline-start: 2px dashed var(--kaori-docs-accent);
+}
+.kaori-article-figure figcaption {
+  margin-top: 0.35rem;
+  color: var(--kaori-docs-muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+@media (max-width: 600px) {
+  .markdown .kaori-article-concepts,
+  .kaori-article-sources {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kaori-article-sources .kaori-article-node {
+    flex-direction: row;
+    text-align: start;
+  }
+}
