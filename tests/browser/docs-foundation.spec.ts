@@ -136,7 +136,7 @@ test('documentation home is accurate and accessible at six viewports and two the
 
 test('release-neutral RC review is reachable while versioned guides remain withheld', async ({
   page,
-}) => {
+}, testInfo) => {
   await page.goto('/');
   const preview = page.getByRole('link', {
     name: 'Read the RC conceptual walkthrough',
@@ -156,7 +156,15 @@ test('release-neutral RC review is reachable while versioned guides remain withh
       name: 'Four questions for every investigation',
     }),
   ).toBeVisible();
-  await expect(page.locator('ol > li')).toHaveCount(4);
+  const cards = page.locator('.kaori-article-concepts > li');
+  await expect(cards).toHaveCount(4);
+  await expect(cards.locator('svg')).toHaveCount(4);
+  await expect(page.locator('.kaori-article-callout')).toBeVisible();
+  await expect(page.locator('.kaori-article-figure')).toBeVisible();
+  await expect(page.locator('.kaori-article-figure figcaption')).toContainText(
+    'not verified dependencies',
+  );
+  await expect(page.getByRole('table')).toBeVisible();
   await expect(
     page.getByRole('heading', {
       level: 2,
@@ -165,6 +173,18 @@ test('release-neutral RC review is reachable while versioned guides remain withh
   ).toBeVisible();
   await expect(page.getByRole('searchbox')).toHaveCount(0);
   await expect(page.getByRole('link', {name: /KAORI v0\.3/i})).toHaveCount(0);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow, 'RC review has no horizontal overflow').toBeLessThanOrEqual(1);
+  const scan = await new AxeBuilder({page})
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(scan.violations, JSON.stringify(scan.violations, null, 2)).toEqual([]);
+  await page.screenshot({
+    path: testInfo.outputPath('kaori-docs-rc-review.png'),
+    fullPage: true,
+  });
   await page.getByRole('link', {name: 'Return to Documentation Home'}).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(
