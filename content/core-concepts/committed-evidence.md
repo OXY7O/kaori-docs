@@ -7,6 +7,8 @@ draft: false
 sidebar_position: 3
 ---
 
+import {ConceptualFlow} from '../../src/components/ArticleVisuals';
+
 > **Unreleased / not stable:** Conceptual editorial review against Application v0.3.0-rc.16 source. Application runtime UAT remains pending; no supported feature, permission or live operational result is asserted.
 
 ## What is committed evidence?
@@ -32,21 +34,7 @@ A timestamp alone cannot establish completeness. A successful collection step al
 
 ## Conceptual evidence path
 
-```text
-Provider observation
-      |
-      v
-Collection scope + source identity
-      |
-      v
-Normalization and validation
-      |
-      v
-Committed observation + provenance
-      |
-      v
-Operational view / correlation / report
-```
+<ConceptualFlow topic="evidence" />
 
 This is a conceptual path. It does not assert a specific database table, event schema, provider configuration, or running collection schedule.
 

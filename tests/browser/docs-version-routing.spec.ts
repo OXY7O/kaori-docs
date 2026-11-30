@@ -110,6 +110,44 @@ test('candidate manual exposes only admitted conceptual routes', async ({
       await expect(sidebar.locator('a[href="' + route + '"]')).toBeVisible();
       await expect(page.locator('.table-of-contents')).toBeVisible();
     }
+    const flow = article.locator('figure.kaori-visual-flow');
+    await expect(flow).toHaveCount(1);
+    await expect(flow).toBeVisible();
+    await expect(flow.locator('figcaption')).toContainText(/Conceptual/);
+    const stages = flow.locator('.kaori-visual-flow__stages > li');
+    const nodes = flow.locator('.kaori-visual-flow__node');
+    expect(await stages.count()).toBeGreaterThanOrEqual(3);
+    expect(await nodes.count()).toBeGreaterThanOrEqual(3);
+    await expect(nodes.locator('.kaori-article-icon svg')).toHaveCount(
+      await nodes.count(),
+    );
+    await expect(flow.locator('.kaori-visual-flow__arrow')).toHaveCount(
+      (await stages.count()) - 1,
+    );
+    const geometry = await flow.evaluate((figure) => {
+      const list = figure.querySelector<HTMLElement>('.kaori-visual-flow__stages')!;
+      const width = list.clientWidth;
+      const horizontal = list.dataset.layout === 'linear' && width >= 560;
+      const bounds = figure.getBoundingClientRect();
+      const children = Array.from(
+        figure.querySelectorAll('.kaori-visual-flow__node'),
+        (node) => node.getBoundingClientRect(),
+      );
+      return {
+        direction: getComputedStyle(list).flexDirection,
+        expectedDirection: horizontal ? 'row' : 'column',
+        overflow: figure.scrollWidth - figure.clientWidth,
+        contained: children.every(
+          (rect) => rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1,
+        ),
+      };
+    });
+    expect(geometry.direction).toBe(geometry.expectedDirection);
+    expect(geometry.overflow).toBeLessThanOrEqual(1);
+    expect(geometry.contained).toBe(true);
+    await flow.screenshot({
+      path: testInfo.outputPath(route.slice(8).replaceAll('/', '-') + '-flow.png'),
+    });
     await page.screenshot({
       path: testInfo.outputPath(route.slice(8).replaceAll('/', '-') + '.png'),
       fullPage: true,

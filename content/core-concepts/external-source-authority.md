@@ -7,6 +7,8 @@ draft: false
 sidebar_position: 2
 ---
 
+import {ConceptualFlow} from '../../src/components/ArticleVisuals';
+
 > **Unreleased / not stable:** Conceptual editorial review against Application v0.3.0-rc.16 source. Application runtime UAT remains pending; no supported feature, permission or live operational result is asserted.
 
 ## Who owns the source of truth?
@@ -20,6 +22,8 @@ This preserves a simple boundary:
 - **The external system:** owns its data, state transitions, and provider-specific execution semantics.
 - **The integration adapter:** reads supported provider information within an explicit contract and scope, and reports collection outcomes.
 - **KAORI:** normalizes and commits evidence, correlates supported relationships, presents operational context, and governs supported workflows.
+
+<ConceptualFlow topic="authority" />
 
 ## Provider state versus KAORI state
 
