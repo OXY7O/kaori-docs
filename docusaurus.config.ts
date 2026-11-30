@@ -70,6 +70,15 @@ if ((buildVersion || buildSha) && (!validVersion || !validSha)) {
 
 const config: Config = {
   customFields: {
+    candidateManualPath: candidateArticles.length
+      ? '/review/' + candidateArticles[0].path.slice(0, -3)
+      : '',
+    candidateHasGettingStarted: candidateArticles.some((entry) =>
+      entry.path.startsWith('getting-started/'),
+    ),
+    candidateHasCoreConcepts: candidateArticles.some((entry) =>
+      entry.path.startsWith('core-concepts/'),
+    ),
     docsBuildVersion: buildVersion ? 'v' + buildVersion : 'development',
     docsBuildSha: buildSha,
   },
