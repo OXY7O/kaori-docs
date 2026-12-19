@@ -25,6 +25,31 @@ The source taxonomy groups provider definitions into the following domains. The 
 
 **Meaning of catalog lifecycle:** `available` and `planned` above are the exact provider-matrix metadata categories at the inspected source SHA. They do **not** mean a provider has passed staging UAT, is connected in an environment, or is supported in a signed stable release. The planned providers must not be offered as setup instructions or selectable released options.
 
+## Internal OpenBao and routine access
+
+`OpenBao (catalog: planned)` describes the external provider definition
+at the pinned source revision. It does not describe the bundled internal
+secret store or establish availability in a released version.
+
+- **PostgreSQL** holds application configuration, secret references,
+  approvals, and audit records. It does not hold OpenBao key material
+  or plaintext login passwords.
+- **Internal OpenBao** holds secret material (such as imported SSH private
+  keys) and owns operations such as Transit signing. KAORI uses separate,
+  scoped identities to read and write PostgreSQL and OpenBao. Routine
+  users work in KAORI without an OpenBao operator token or manual writes.
+  Ansible executes authorized work; it does not administer OpenBao.
+- **Bootstrap and recovery are separate.** In the governed fresh-install
+  design using Shamir unseal, the five unseal shares are not login
+  credentials. The initial root token is transient, used to bootstrap
+  scoped identities and policies, and its retirement is verified. Direct
+  human access is separately authorized and scoped for troubleshooting
+  or recovery, not part of daily use.
+
+See the [App access standard](https://github.com/OXY7O/KAORI/pull/6448).
+These are design boundaries, not release acceptance or a change to
+[the immutable KV v2 inventory proof](https://github.com/OXY7O/KAORI/issues/5257).
+
 ## What a connection represents
 
 ```text
